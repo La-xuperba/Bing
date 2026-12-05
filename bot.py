@@ -950,7 +950,75 @@ def daily_summary(state, now):
 
 
 # ----------------------------------------------------------------- main loop
+def main_scan_once():
+    """Run one scheduled scan, deliver alerts, persist state, and exit."""
+    state = load_state()
+    global NEXT_POST
+    QUEUE[:] = state.get("queue", [])
+    TELEGRAM_QUEUE[:] = state.get("telegram_queue", [])
+    NEXT_POST = float(state.get("next_post_ts", 0) or 0)
+
+    now = time.time()
+    log(f"scheduled scan start score_min={MIN_SCORE} "
+        f"restored_square_queue={len(QUEUE)} "
+        f"restored_telegram_queue={len(TELEGRAM_QUEUE)}")
+
+    try:
+        allowed = load_allowed()
+
+        if not state["mcaps"] or now - state["mcaps_ts"] > 3 * 3600:
+            caps = load_mcaps()
+            if caps:
+                state["mcaps"], state["mcaps_ts"] = caps, now
+                log(f"market caps loaded: {len(caps)}")
+
+        raw = bget("/api/v3/ticker/24hr")
+
+        if not raw:
+            log("ticker fetch failed; no new signals this cycle")
+        else:
+            tick = parse_tickers(raw, allowed)
+
+            for sym, item in tick.items():
+                mc = state["mcaps"].get(item["base"])
+                item["ratio"] = (item["qv"] / mc * 100) if mc else None
+                HIST[sym].append((now, item["price"]))
+
+            if FLASH_ENABLED:
+                flash_scan(state, tick, now)
+
+            # Scan all scalp timeframes in every scheduled cycle.
+            for tf in ("10m", "15m", "30m"):
+                scalp_scan(state, tick, tf, now)
+
+            # Main swing scan every cycle.
+            swing_scan(state, tick, "1h", now)
+
+            utc_hour = datetime.now(timezone.utc).hour
+            if utc_hour % 4 == 0:
+                swing_scan(state, tick, "4h", now)
+            if utc_hour == 0:
+                swing_scan(state, tick, "1d", now)
+
+        sync_queues(state)
+        drain_telegram(state)
+
+        # One Square post maximum per scheduled run.
+        drain(state, time.time())
+
+    except Exception:
+        log("scheduled scan error:\n" + traceback.format_exc())
+
+    sync_queues(state)
+    save_state(state)
+    log(f"scheduled scan finished; square_queue={len(QUEUE)} "
+        f"telegram_queue={len(TELEGRAM_QUEUE)}")
+
+
 def main():
+    if envb("SCAN_ONCE", False):
+        return main_scan_once()
+
     state = load_state()
     global NEXT_POST
     QUEUE[:] = state.get("queue", [])

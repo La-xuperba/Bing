@@ -1,16 +1,15 @@
-name: BINANCE GEMS Spot Scanner
+name: GEM EYE Auto Scanner
 
 on:
   workflow_dispatch:
   schedule:
-    # Every 15 minutes (UTC)
-    - cron: "*/15 * * * *"
+    - cron: "*/30 * * * *"
 
 permissions:
   contents: write
 
 concurrency:
-  group: binance-gems-spot-scanner
+  group: gem-eye-auto-scanner
   cancel-in-progress: false
 
 jobs:
@@ -36,7 +35,7 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      - name: Download Binance Square Post Skill
+      - name: Download Binance Square Skill
         run: |
           rm -rf /tmp/binance-skills-hub square-skill
           git clone --depth 1 https://github.com/binance/binance-skills-hub.git /tmp/binance-skills-hub
@@ -55,28 +54,23 @@ jobs:
             echo '{}' > state.json
           fi
 
-      - name: Check bot
+      - name: Validate bot
         run: |
           python -m py_compile bot.py
           python bot.py --selftest
 
-      - name: Run BINANCE GEMS
+      - name: Run one scheduled scan
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
-
-          MAX_RUNTIME_MIN: "12"
-          POLL_SEC: "30"
-
+          SCAN_ONCE: "1"
           STATE_FILE: "state.json"
           CARD_DIR: "cards"
           SQUARE_SKILL_DIR: "square-skill"
-
           DRY_RUN: "false"
           PYTHONUNBUFFERED: "1"
-
         run: python bot.py
 
       - name: Save scanner state
@@ -87,9 +81,8 @@ jobs:
 
           if [ -f state.json ]; then
             git add -f state.json
-
             if ! git diff --cached --quiet; then
-              git commit -m "Update scanner state [skip ci]"
+              git commit -m "Update GEM EYE scanner state [skip ci]"
               git push origin "HEAD:${GITHUB_REF_NAME}"
               echo "Scanner state saved."
             else

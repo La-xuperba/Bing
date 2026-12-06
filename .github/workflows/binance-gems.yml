@@ -66,6 +66,9 @@ jobs:
           BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           SCAN_ONCE: "1"
+          SQUARE_DRAIN_MIN: "15"
+          MAX_POSTS_DAY: "80"
+          MAX_POSTS_HOUR: "10"
           STATE_FILE: "state.json"
           CARD_DIR: "cards"
           SQUARE_SKILL_DIR: "square-skill"

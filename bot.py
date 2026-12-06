@@ -82,8 +82,9 @@ COIN_CD = envf("COIN_COOLDOWN_MIN", 720)
 
 # Square: slower cadence and fewer posts to avoid feed flooding.
 POST_GAP = (envf("SQUARE_POST_GAP_SEC", 15.0), envf("SQUARE_POST_GAP_SEC", 15.0))  # exact 15-second gap
-MAX_POSTS_DAY = int(envf("MAX_POSTS_DAY", 8))
-MAX_POSTS_HOUR = int(envf("MAX_POSTS_HOUR", 2))
+MAX_POSTS_DAY = int(envf("MAX_POSTS_DAY", 80))
+MAX_POSTS_HOUR = int(envf("MAX_POSTS_HOUR", 10))
+SQUARE_DRAIN_MIN = int(envf("SQUARE_DRAIN_MIN", 15))
 
 HOSTS = ["https://data-api.binance.vision", "https://api.binance.com",
          "https://api1.binance.com", "https://api2.binance.com"]
@@ -1003,8 +1004,45 @@ def main_scan_once():
         sync_queues(state)
         drain_telegram(state)
 
-        # One Square post maximum per scheduled run.
-        drain(state, time.time())
+        # Process the Square queue for up to the configured time.
+        deadline = time.time() + SQUARE_DRAIN_MIN * 60
+        while QUEUE and time.time() < deadline:
+            before = len(QUEUE)
+            drain(state, time.time())
+
+            if not QUEUE:
+                break
+
+            now2 = time.time()
+            day2 = datetime.fromtimestamp(now2, timezone.utc).strftime("%Y-%m-%d")
+            posts2 = state["posts"]
+            posts2["hours"] = [t for t in posts2["hours"] if now2 - t < 3600]
+
+            if posts2.get("day") != day2:
+                posts2["day"], posts2["count"] = day2, 0
+
+            if posts2["count"] >= MAX_POSTS_DAY or state.get("limit_day") == day2:
+                log("SQUARE daily bot limit reached; queue preserved")
+                break
+
+            if len(posts2["hours"]) >= MAX_POSTS_HOUR:
+                log("SQUARE hourly bot limit reached; queue preserved")
+                break
+
+            item2 = QUEUE[0]
+            wake_at = max(
+                NEXT_POST,
+                float(item2.get("next_try", 0) or 0)
+            )
+
+            if wake_at >= deadline:
+                log("SQUARE retry is due after this run; queue preserved")
+                break
+
+            if len(QUEUE) == before and wake_at <= now2:
+                time.sleep(2)
+            else:
+                time.sleep(min(5, max(1, wake_at - now2)))
 
     except Exception:
         log("scheduled scan error:\n" + traceback.format_exc())

@@ -3,9 +3,7 @@
 Binance SPOT coin bot -> Binance Square.
 
 Modes (one scanner):
-  FLASH  disabled by configuration  -> no flash posts
-  SCALP  10/15/30m    breakout setups               -> signal post (+ levels on Telegram)
-  SWING  1h/4h/1d     accumulation setups           -> signal post (+ levels on Telegram)
+  SPOT  1h/2h/4h/1d  crypto-only multi-timeframe setups -> signal post with real candlestick chart
 
 "Which coins to look at" = ranked by 24h volume as % of market cap (CoinGecko, free).
 No price / volume / market-cap limit is applied to the universe.
@@ -57,6 +55,10 @@ DRY_RUN = envb("DRY_RUN", False)
 STATE_FILE = envs("STATE_FILE", "state.json")
 CARD_DIR = envs("CARD_DIR", "cards")
 
+# Flash and intraday scalp scans are disabled: GEM EYE analyses 1h/2h/4h/1d only.
+CHART_DIR = envs("CHART_DIR", "docs/charts")
+ANALYSIS_TFS = ("1h", "2h", "4h", "1d")
+
 # flash spike: price move % inside the window (volume must also be VOL_MULT x normal)
 FLASH_THR = {5: envf("FLASH_5M", 3.0), 10: envf("FLASH_10M", 4.0),
              15: envf("FLASH_15M", 5.0), 30: envf("FLASH_30M", 6.0)}
@@ -88,7 +90,6 @@ SQUARE_DRAIN_MIN = int(envf("SQUARE_DRAIN_MIN", 15))
 
 HOSTS = ["https://data-api.binance.vision", "https://api.binance.com",
          "https://api1.binance.com", "https://api2.binance.com"]
-FUTURES_HOST = "https://fapi.binance.com"  # derivatives used as context only; bot remains SPOT-only
 GECKO = "https://api.coingecko.com/api/v3/coins/markets"
 SQUARE_URL = "https://www.binance.com/bapi/composite/v1/public/pgc/openApi/content/add"
 
@@ -254,25 +255,6 @@ def market_microstructure(sym):
         total_q = sum(float(x["quoteQty"]) for x in trades)
         taker_buy = buy_q / total_q if total_q else 0.5
         result = {"book_imb": book_imb, "taker_buy": taker_buy}
-        # Optional derivatives context: open-interest change + funding. Never used to place futures orders.
-        try:
-            oi_r = S.get(FUTURES_HOST + "/futures/data/openInterestHist",
-                         params={"symbol": sym, "period": "5m", "limit": 2}, timeout=8)
-            fr_r = S.get(FUTURES_HOST + "/fapi/v1/fundingRate",
-                         params={"symbol": sym, "limit": 1}, timeout=8)
-            if oi_r.ok:
-                oi_data = oi_r.json()
-                if len(oi_data) >= 2:
-                    old_oi = float(oi_data[-2].get("sumOpenInterestValue", 0))
-                    new_oi = float(oi_data[-1].get("sumOpenInterestValue", 0))
-                    if old_oi > 0:
-                        result["oi_change_pct"] = (new_oi / old_oi - 1) * 100
-            if fr_r.ok:
-                fr_data = fr_r.json()
-                if fr_data:
-                    result["funding"] = float(fr_data[-1].get("fundingRate", 0))
-        except Exception:
-            pass  # futures endpoints may be unavailable by region or symbol
         return result
     except (KeyError, TypeError, ValueError, ZeroDivisionError):
         return None
@@ -520,6 +502,70 @@ def make_card(base, positive, label, metric, path):
     return path
 
 
+def draw_market_chart(base, tf, kl, path):
+    """Draw a real Binance OHLC candlestick chart with EMA/MA overlays."""
+    from PIL import Image, ImageDraw
+    if not kl or len(kl) < 30:
+        raise ValueError("not enough closed candles")
+    W, H = 1400, 820
+    bg, panel, grid = (5, 15, 12), (10, 27, 21), (30, 53, 43)
+    img = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((28, 24, W-28, H-24), radius=24, fill=panel, outline=(34, 90, 65), width=2)
+    d.text((62, 48), f"GEM EYE  |  {base}/USDT  |  {tf.upper()} SPOT", font=_font(38), fill=(235, 248, 240))
+    d.text((64, 102), "BINANCE CLOSED CANDLES  •  EMA 10 / 20 / 55  •  MA 50 / 100", font=_font(20), fill=(133, 177, 151))
+    data = kl[-100:]
+    highs=[x["h"] for x in data]; lows=[x["l"] for x in data]; closes=[x["c"] for x in data]
+    lo, hi = min(lows), max(highs); pad=max((hi-lo)*0.08, hi*0.001)
+    lo-=pad; hi+=pad
+    x0,x1,y0,y1=70,W-105,165,H-155
+    def xy(i,v):
+        x=x0+(x1-x0)*i/max(1,len(data)-1)
+        y=y1-(v-lo)/(hi-lo)*(y1-y0)
+        return int(x),int(y)
+    for j in range(6):
+        y=y0+(y1-y0)*j/5
+        d.line((x0,y,x1,y),fill=grid,width=1)
+        val=hi-(hi-lo)*j/5
+        d.text((x1+12,y-10),fmt(val),font=_font(17),fill=(158,180,167))
+    step=(x1-x0)/len(data); cw=max(4,int(step*0.58))
+    for i,k in enumerate(data):
+        xo=x0+step*(i+0.5); yo=xy(i,k["o"])[1]; yc=xy(i,k["c"])[1]
+        yh=xy(i,k["h"])[1]; yl=xy(i,k["l"])[1]
+        up=k["c"]>=k["o"]; color=(40,220,132) if up else (246,91,100)
+        d.line((int(xo),yh,int(xo),yl),fill=color,width=2)
+        d.rectangle((int(xo-cw/2),min(yo,yc),int(xo+cw/2),max(yo,yc)+1),fill=color)
+    series={"EMA10":(ema_series(closes,10),(255,211,94)),"EMA20":(ema_series(closes,20),(80,190,255)),"EMA55":(ema_series(closes,55),(205,139,255)),"MA50":([mean(closes[max(0,i-49):i+1]) for i in range(len(closes))],(255,155,78)),"MA100":([mean(closes[max(0,i-99):i+1]) for i in range(len(closes))],(220,225,230))}
+    for name,(vals,col) in series.items():
+        pts=[xy(i,v) for i,v in enumerate(vals)]
+        d.line(pts,fill=col,width=3)
+    lx=65
+    for name,(_,col) in series.items():
+        d.line((lx, H-94, lx+25,H-94),fill=col,width=5)
+        d.text((lx+32,H-107),name,font=_font(17),fill=(215,229,219))
+        lx += 180
+    d.text((65,H-55),f"Last close: {fmt(closes[-1])}   |   Candles: {len(data)}   |   Analysis only — no execution",font=_font(18),fill=(132,164,145))
+    import os
+    os.makedirs(os.path.dirname(os.path.abspath(path)),exist_ok=True)
+    img.save(path,"PNG",optimize=True)
+    return path
+
+
+def save_signal_charts(base, all_kl):
+    """Keep the latest 1h/2h/4h/1d chart for every quality-passed coin."""
+    import os, re
+    os.makedirs(CHART_DIR,exist_ok=True)
+    safe=re.sub(r"[^A-Z0-9_-]","",base.upper())
+    paths={}
+    for tf in ANALYSIS_TFS:
+        kl=all_kl.get(tf)
+        if kl and len(kl)>=30:
+            path=os.path.join(CHART_DIR,f"{safe}_{tf}.png")
+            draw_market_chart(base,tf,kl,path)
+            paths[tf]=path
+    return paths
+
+
 def square_key():
     return os.getenv("BINANCE_SQUARE_OPENAPI_KEY") or os.getenv("SQUARE_API_KEY") or ""
 
@@ -570,12 +616,13 @@ def post_square(text, img):
         return False, f"EXECUTION_ERROR: {e}"
 
 
-def enqueue(prio, ttl, base, positive, text, label, metric, tgmsg=None):
+def enqueue(prio, ttl, base, positive, text, label, metric, tgmsg=None, signal_data=None, chart_path=None):
     if len(QUEUE) >= 40:
         QUEUE.sort(key=lambda x: (x["prio"], x["ts"]))
         QUEUE.pop()                                   # drop least important
     QUEUE.append({"prio": prio, "ttl": ttl, "ts": time.time(), "base": base, "pos": positive,
-                  "text": text, "label": label, "metric": metric})
+                  "text": text, "label": label, "metric": metric, "signal_data": signal_data or {},
+                  "chart_path": chart_path or ""})
     if tgmsg:
         queue_telegram(tgmsg)
 
@@ -604,6 +651,13 @@ def drain(state, now):
         return
     QUEUE.sort(key=lambda x: (x["prio"], x["ts"]))
     item = QUEUE[0]
+    # Discard old queued bStock/tokenized-equity items from previous runs.
+    if str(item.get("base", "")).upper() in BLOCKED_BASES:
+        log("SQUARE QUEUE BLOCKED bStock", item.get("base", "unknown"))
+        QUEUE.pop(0)
+        sync_queues(state)
+        save_state(state)
+        return
     if now - item["ts"] > item["ttl"]:
         log("SQUARE QUEUE EXPIRED", item.get("base", "unknown"))
         QUEUE.pop(0)
@@ -613,25 +667,45 @@ def drain(state, now):
     if now < float(item.get("next_try", 0) or 0):
         return
 
-    img = os.path.join(CARD_DIR, f"{item['base']}_{int(now)}.png")
-    try:
-        make_card(item["base"], item["pos"], item["label"], item["metric"], img)
-    except Exception as e:
-        log("SQUARE IMAGE GENERATION ERROR", repr(e))
-        item["attempts"] = int(item.get("attempts", 0)) + 1
-        item["next_try"] = now + min(900, 15 * (2 ** min(item["attempts"], 6)))
-        sync_queues(state)
-        save_state(state)
-        return
+    img = item.get("chart_path") or ""
+    generated_fallback = False
+    if not img or not os.path.isfile(img):
+        img = os.path.join(CARD_DIR, f"{item['base']}_{int(now)}.png")
+        try:
+            make_card(item["base"], True, item["label"], item["metric"], img)
+            generated_fallback = True
+            log("CHART UNAVAILABLE: using positive branded fallback image", item["base"])
+        except Exception as e:
+            log("SQUARE IMAGE GENERATION ERROR", repr(e))
+            item["attempts"] = int(item.get("attempts", 0)) + 1
+            item["next_try"] = now + min(900, 15 * (2 ** min(item["attempts"], 6)))
+            sync_queues(state)
+            save_state(state)
+            return
 
     ok, info = post_square(item["text"], img)
-    try:
-        if os.path.exists(img):
-            os.remove(img)
-    except Exception:
-        pass
+    if generated_fallback:
+        try:
+            if os.path.exists(img): os.remove(img)
+        except Exception:
+            pass
 
     if ok:
+        # Store only signals whose Square publication was confirmed successful.
+        sd = item.get("signal_data") or {}
+        history = state.setdefault("published_signals", [])
+        history.append({
+            "published_at": int(now), "symbol": str(item.get("base", "")) + "USDT",
+            "base": item.get("base", ""), "mode": sd.get("mode", item.get("label", "").split()[0]),
+            "timeframe": sd.get("timeframe", ""),
+            "direction": sd.get("direction", "BUY" if item.get("pos") else "SELL"),
+            "score": sd.get("score"), "entry": sd.get("entry"), "stop_loss": sd.get("stop_loss"),
+            "tp1": sd.get("tp1"), "tp2": sd.get("tp2"), "tp3": sd.get("tp3"),
+            "price": sd.get("price"), "rsi": sd.get("rsi"), "volume_multiple": sd.get("volume_multiple"),
+            "label": item.get("label", ""), "metric": item.get("metric", ""),
+            "text": item.get("text", "")
+        })
+        del history[:-500]
         QUEUE.pop(0)
         p["count"] += 1
         p["hours"].append(now)
@@ -658,7 +732,7 @@ def drain(state, now):
 def new_state():
     return {"mcaps": {}, "mcaps_ts": 0, "cool": {}, "open": [], "stats": {},
             "posts": {"day": "", "count": 0, "hours": []}, "limit_day": "", "summary_day": "",
-            "queue": [], "telegram_queue": [], "next_post_ts": 0}
+            "queue": [], "telegram_queue": [], "next_post_ts": 0, "published_signals": []}
 
 
 def load_state():
@@ -671,6 +745,8 @@ def load_state():
             s["queue"] = []
         if not isinstance(s.get("telegram_queue"), list):
             s["telegram_queue"] = []
+        if not isinstance(s.get("published_signals"), list):
+            s["published_signals"] = []
         return s
     except Exception:
         return new_state()
@@ -761,7 +837,9 @@ def flash_scan(state, tick, now):
         enqueue(2, 600, t["base"], up, compose(t["base"], up, head),
                 f"FLASH {'SPIKE' if up else 'DROP'} | {w}m",
                 f"{chg:+.1f}% in {w}m   |   {mult:.1f}x volume",
-                f"FLASH {t['base']}/USDT {chg:+.1f}% in {w}m, volume {mult:.1f}x, price {fmt(t['price'])}")
+                f"FLASH {t['base']}/USDT {chg:+.1f}% in {w}m, volume {mult:.1f}x, price {fmt(t['price'])}",
+                {"mode": "FLASH", "timeframe": f"{w}m", "direction": "BUY" if up else "SELL",
+                 "price": t["price"], "volume_multiple": mult})
         log(f"flash {sym} {chg:+.1f}% {w}m vol {mult:.1f}x")
 
 
@@ -839,12 +917,15 @@ def scalp_scan(state, tick, tf, now):
                f"TP1: {fmt(tp1)} (+{(tp1/e-1)*100:.2f}%)\nTP2: {fmt(tp2)} (+{(tp2/e-1)*100:.2f}%)\n"
                f"Spread {spread:.3f}% | Vol {sig['vm']:.1f}x | RSI {sig['rsi']:.0f}\n{detail}")
         enqueue(1, 7200, t["base"], True, compose(t["base"], True, head), f"SCALP SIGNAL | {tf} | {score}",
-                f"Score {score}/100   |   Volume {sig['vm']:.1f}x", msg)
+                f"Score {score}/100   |   Volume {sig['vm']:.1f}x", msg,
+                {"mode": "SCALP", "timeframe": tf, "direction": "BUY", "score": score,
+                 "entry": e, "stop_loss": sl, "tp1": tp1, "tp2": tp2,
+                 "rsi": sig["rsi"], "volume_multiple": sig["vm"], "price": t["price"]})
         log(f"scalp {sym} {tf} score={score}")
 
 
 # ----------------------------------------------------------------- SWING
-FLAT_PCT = {"1h": 4.0, "4h": 6.0, "1d": 10.0}
+FLAT_PCT = {"1h": 4.0, "2h": 5.0, "4h": 6.0, "1d": 10.0}
 
 
 def eval_swing(kl, tf, btc_ret):
@@ -888,7 +969,7 @@ def swing_scan(state, tick, tf, now):
         micro = market_microstructure(sym) if micro_checked < MICRO_TOP else None
         if micro_checked < MICRO_TOP:
             micro_checked += 1
-        confirm_tf = "4h" if tf == "1h" else "1d" if tf == "4h" else "1w"
+        confirm_tf = {"1h": "2h", "2h": "4h", "4h": "1d", "1d": "4h"}[tf]
         higher_tf = fetch_tf(sym, confirm_tf)
         higher_close = [x["c"] for x in higher_tf] if higher_tf else []
         mtf_ok = bool(len(higher_close) >= 60 and higher_close[-1] > ema_series(higher_close, 20)[-1]
@@ -896,6 +977,13 @@ def swing_scan(state, tick, tf, now):
         score, parts = market_score(kl, micro, btc_ok, mtf_ok)
         if score < MIN_SCORE:
             continue
+        # A signal-quality pass triggers saving all four real crypto charts.
+        all_kl = {chart_tf: fetch_tf(sym, chart_tf) for chart_tf in ANALYSIS_TFS}
+        try:
+            chart_paths = save_signal_charts(tick[sym]["base"], all_kl)
+        except Exception as chart_error:
+            log("CHART DRAW ERROR", sym, repr(chart_error))
+            chart_paths = {}
         t = tick[sym]
         e, a = t["price"], sig["atr"]
         sl, tp1, tp2 = e - 2 * a, e + 3 * a, e + 6 * a
@@ -908,7 +996,11 @@ def swing_scan(state, tick, tf, now):
                f"TP1: {fmt(tp1)} (+{(tp1/e-1)*100:.2f}%)\nTP2: {fmt(tp2)} (+{(tp2/e-1)*100:.2f}%)\n"
                f"Vol {sig['vr']:.1f}x | RSI {sig['rsi']:.0f}\n{detail}")
         enqueue(1, 7200, t["base"], True, compose(t["base"], True, head), f"SWING SIGNAL | {tf} | {score}",
-                f"Score {score}/100   |   Volume building {sig['vr']:.1f}x", msg)
+                f"Score {score}/100   |   Volume building {sig['vr']:.1f}x", msg,
+                {"mode": "SWING", "timeframe": tf, "direction": "BUY", "score": score,
+                 "entry": e, "stop_loss": sl, "tp1": tp1, "tp2": tp2,
+                 "rsi": sig["rsi"], "volume_multiple": sig["vr"], "price": t["price"]},
+                chart_path=chart_paths.get(tf, ""))
         log(f"swing {sym} {tf} score={score}")
 
 
@@ -985,21 +1077,10 @@ def main_scan_once():
                 item["ratio"] = (item["qv"] / mc * 100) if mc else None
                 HIST[sym].append((now, item["price"]))
 
-            if FLASH_ENABLED:
-                flash_scan(state, tick, now)
-
-            # Scan all scalp timeframes in every scheduled cycle.
-            for tf in ("10m", "15m", "30m"):
-                scalp_scan(state, tick, tf, now)
-
-            # Main swing scan every cycle.
-            swing_scan(state, tick, "1h", now)
-
-            utc_hour = datetime.now(timezone.utc).hour
-            if utc_hour % 4 == 0:
-                swing_scan(state, tick, "4h", now)
-            if utc_hour == 0:
-                swing_scan(state, tick, "1d", now)
+            # Crypto-only Spot analysis: closed 1h / 2h / 4h / 1d candles.
+            # No flash, 10m/15m/30m scalp, futures, or tokenized-stock analysis.
+            for tf in ANALYSIS_TFS:
+                swing_scan(state, tick, tf, now)
 
         sync_queues(state)
         drain_telegram(state)
@@ -1070,7 +1151,7 @@ def main():
     save_state(state)
     end = time.time() + MAX_RUNTIME_MIN * 60
     allowed, allowed_ts = None, 0
-    last_scalp_min = last_swing_min = last_save = last_prune = 0
+    last_analysis_min = last_save = last_prune = 0
     mcap_try = 0
     while time.time() < end:
         t0 = time.time()
@@ -1093,25 +1174,13 @@ def main():
                     mc = state["mcaps"].get(t["base"])
                     t["ratio"] = (t["qv"] / mc * 100) if mc else None
                     HIST[s].append((now, t["price"]))
-                # Flash alerts are OFF by default; Scalp and Swing Spot scans remain active.
-                if FLASH_ENABLED:
-                    flash_scan(state, tick, now)
-                # No follow-up result notifications for previously posted signals.
+                # Crypto Spot only: analyse closed 1h/2h/4h/1d candles.
                 mnt = int(now // 60)
                 sec = now % 60
-                if sec >= 4 and mnt != last_scalp_min:
-                    last_scalp_min = mnt
-                    for tf, n in (("10m", 10), ("15m", 15), ("30m", 30)):
-                        if mnt % n == 0:
-                            scalp_scan(state, tick, tf, now)
-                if sec >= 8 and mnt % 60 == 1 and mnt != last_swing_min:
-                    last_swing_min = mnt
-                    hour = (mnt // 60) % 24
-                    swing_scan(state, tick, "1h", now)
-                    if hour % 4 == 0:
-                        swing_scan(state, tick, "4h", now)
-                    if hour == 0:
-                        swing_scan(state, tick, "1d", now)
+                if sec >= 8 and mnt % 30 == 1 and mnt != last_analysis_min:
+                    last_analysis_min = mnt
+                    for tf in ANALYSIS_TFS:
+                        swing_scan(state, tick, tf, now)
             else:
                 log("ticker fetch failed")
             sync_queues(state)
@@ -1244,6 +1313,9 @@ def selftest():
     make_card("AAA", True, "FLASH SPIKE | 5m", "+4.8% in 5m   |   9.0x volume", "cards/test_up.png")
     make_card("1000SATS", False, "FLASH SPIKE | 15m", "-5.2% in 15m   |   6.3x volume", "cards/test_down.png")
     check("cards created", os.path.getsize("cards/test_up.png") > 5000)
+    chart_test_path = "cards/test_real_chart.png"
+    draw_market_chart("AAA", "1h", _candles([100 + i * 0.2 for i in range(100)], [100] * 100), chart_test_path)
+    check("real OHLC candlestick chart renders with indicator overlays", os.path.getsize(chart_test_path) > 5000)
 
     # post queue gap + caps (dry run)
     global DRY_RUN, NEXT_POST

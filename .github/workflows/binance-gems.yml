@@ -1,4 +1,83 @@
-- name: Save scanner state
+name: GEM EYE Auto Scanner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gem-eye-auto-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Download Binance Square Skill
+        run: |
+          rm -rf /tmp/binance-skills-hub square-skill
+          git clone --depth 1 https://github.com/binance/binance-skills-hub.git /tmp/binance-skills-hub
+          cp -R /tmp/binance-skills-hub/skills/binance/square-post square-skill
+          test -f square-skill/scripts/post-image.mjs
+          test -f square-skill/scripts/lib.mjs
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Restore scanner state
+        run: |
+          if [ ! -f state.json ]; then
+            echo '{}' > state.json
+          fi
+
+      - name: Validate bot
+        run: |
+          python -m py_compile bot.py
+          python bot.py --selftest
+
+      - name: Run one scheduled scan
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          SCAN_ONCE: "1"
+          SQUARE_DRAIN_MIN: "15"
+          MAX_POSTS_DAY: "80"
+          MAX_POSTS_HOUR: "10"
+          STATE_FILE: "state.json"
+          CARD_DIR: "cards"
+          CHART_DIR: "docs/charts"
+          SQUARE_SKILL_DIR: "square-skill"
+          DRY_RUN: "false"
+          PYTHONUNBUFFERED: "1"
+        run: python bot.py
+
+      - name: Save scanner state
         if: always()
         run: |
           git config user.name "github-actions[bot]"
@@ -7,35 +86,35 @@
           if [ -f state.json ]; then
             mkdir -p docs
             python - <<'EXPORT'
-import json
-from pathlib import Path
+          import json
+          from pathlib import Path
 
-state = json.loads(Path("state.json").read_text())
-fields = ("published_at", "symbol", "base", "mode", "timeframe", "direction",
-          "score", "entry", "stop_loss", "tp1", "tp2", "tp3", "price",
-          "rsi", "volume_multiple", "label", "metric", "text")
-history = state.get("published_signals", [])
-safe = [{k: item.get(k) for k in fields} for item in history[-500:] if isinstance(item, dict)]
-Path("docs/published_signals.json").write_text(json.dumps(safe, ensure_ascii=False))
+          state = json.loads(Path("state.json").read_text())
+          fields = ("published_at", "symbol", "base", "mode", "timeframe", "direction",
+                    "score", "entry", "stop_loss", "tp1", "tp2", "tp3", "price",
+                    "rsi", "volume_multiple", "label", "metric", "text")
+          history = state.get("published_signals", [])
+          safe = [{k: item.get(k) for k in fields} for item in history[-500:] if isinstance(item, dict)]
+          Path("docs/published_signals.json").write_text(json.dumps(safe, ensure_ascii=False))
 
-Path("docs/charts").mkdir(parents=True, exist_ok=True)
-charts = sorted(Path("docs/charts").glob("*.png"))
-manifest = []
+          Path("docs/charts").mkdir(parents=True, exist_ok=True)
+          charts = sorted(Path("docs/charts").glob("*.png"))
+          manifest = []
 
-for chart in charts:
-    stem = chart.stem
-    for tf in ("1h", "2h", "4h", "1d"):
-        suffix = "_" + tf
-        if stem.endswith(suffix):
-            manifest.append({
-                "symbol": stem[:-len(suffix)] + "USDT",
-                "base": stem[:-len(suffix)],
-                "timeframe": tf,
-                "url": "./charts/" + chart.name
-            })
+          for chart in charts:
+              stem = chart.stem
+              for tf in ("1h", "2h", "4h", "1d"):
+                  suffix = "_" + tf
+                  if stem.endswith(suffix):
+                      manifest.append({
+                          "symbol": stem[:-len(suffix)] + "USDT",
+                          "base": stem[:-len(suffix)],
+                          "timeframe": tf,
+                          "url": "./charts/" + chart.name
+                      })
 
-Path("docs/charts/index.json").write_text(json.dumps(manifest, ensure_ascii=False))
-EXPORT
+          Path("docs/charts/index.json").write_text(json.dumps(manifest, ensure_ascii=False))
+          EXPORT
             git rm -f --ignore-unmatch docs/state.json
             rm -f docs/state.json
             git add -f state.json docs/published_signals.json

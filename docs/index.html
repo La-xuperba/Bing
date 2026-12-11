@@ -1,86 +1,244 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07110f"><title>GEM EYE Analysis Desk</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEM EYE | Spot Intelligence</title>
 <style>
-:root{--bg:#07110f;--p:#10221d;--line:#254338;--txt:#e9f4ef;--muted:#91a99f;--g:#27d68a;--r:#ff6475;--y:#e6bd62;--b:#69aefc}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17372d,transparent 55%),var(--bg);color:var(--txt);font:14px system-ui, sans-serif}header{padding:16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#07110fee;z-index:3}.brand{font-weight:900;letter-spacing:2px;font-size:20px}.brand span{color:var(--g)}.sub,small,.muted{color:var(--muted)}.sub{font-size:10px;letter-spacing:1px}.wrap{max-width:1150px;margin:auto;padding:13px;display:grid;gap:13px}.panel{background:linear-gradient(145deg,#10221d,#0b1714);border:1px solid var(--line);border-radius:14px;padding:13px}.toolbar{display:grid;grid-template-columns:1.4fr .8fr .8fr auto;gap:9px;align-items:end}label{font-size:11px;color:var(--muted);display:block;margin-bottom:5px}input,select,button{width:100%;min-width:0;background:#071410;color:var(--txt);border:1px solid #34584b;border-radius:8px;padding:10px;font:inherit}button{background:#126d4b;font-weight:750;cursor:pointer}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:13px}.stats,.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat,.metric{background:#091611;border:1px solid var(--line);border-radius:9px;padding:10px}.stat strong{display:block;font-size:17px;margin-top:4px}.metric{padding:8px}.metric b{display:block;margin-top:4px}h2{font-size:13px;margin:0 0 10px;letter-spacing:.4px}#chart{width:100%;height:360px;display:block;background:#08130f;border-radius:9px}.legend{display:flex;flex-wrap:wrap;gap:9px;color:var(--muted);font-size:10px;margin-top:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}.side{display:grid;gap:13px;align-content:start}.report{line-height:1.65;color:#c8d9d2}.green{color:var(--g)}.red{color:var(--r)}.gold{color:var(--y)}.indicators{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.ind{display:flex;align-items:center;gap:6px;background:#091611;border:1px solid var(--line);padding:7px;border-radius:8px;min-width:0}.ind input[type=checkbox]{width:16px;height:16px;accent-color:var(--g);flex:none}.ind span{font-size:11px;flex:1}.ind input[type=number]{width:48px;padding:5px;font-size:11px}.notice{font-size:11px;color:var(--muted);line-height:1.5}.signal-row{padding:10px 0;border-bottom:1px solid var(--line)}.signal-row:last-child{border-bottom:0}.pill{display:inline-block;background:#0a1713;border:1px solid var(--line);padding:5px 8px;border-radius:20px;margin:3px;font-size:11px}.actions{display:flex;gap:8px;margin-top:10px}.secondary{background:#172c25}footer{text-align:center;color:#6f8a80;font-size:11px;padding:5px 0 20px}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr 1fr}.toolbar .wide{grid-column:1/-1}.stats{grid-template-columns:repeat(2,1fr)}#chart{height:310px}.indicators{grid-template-columns:1fr 1fr}}
-</style></head>
-<body><header><div class="brand">GEM <span>EYE</span></div><div class="sub">PERSONAL TECHNICAL ANALYSIS DESK • SPOT ONLY</div></header>
-<main class="wrap">
-<section class="panel toolbar">
-<div><label>COIN / SYMBOL</label><input id="symbol" value="BTCUSDT" placeholder="BTC, ETH, KAVAUSDT"></div>
-<div><label>TIMEFRAME</label><select id="tf"><option>1m</option><option>3m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option><option>1w</option></select></div>
-<div><label>CANDLES</label><select id="limit"><option>150</option><option selected>300</option><option>500</option></select></div>
-<div><label>&nbsp;</label><button id="go">ANALYSE</button></div>
-<div class="wide notice" id="status">Binance public Spot data • No API key required • Enter a coin and tap Analyse.</div>
+:root{--bg:#07100d;--panel:#0d1b15;--line:#1c3b2b;--green:#00e58a;--muted:#8ca99a;--red:#ff6374}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#eafff2;font:14px Arial,sans-serif}
+header{padding:20px;border-bottom:1px solid var(--line);background:#091710}
+h1{margin:0;color:var(--green);letter-spacing:3px}
+small,.muted{color:var(--muted)}
+main{max-width:1250px;margin:auto;padding:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;margin-bottom:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{background:#08140e;color:#eafff2;border:1px solid #28543d;padding:11px;border-radius:8px}
+button{background:#075b38;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#08794a}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:#091710;padding:12px;border-radius:9px;border:1px solid var(--line)}
+.stat b{display:block;color:var(--green);font-size:20px;margin-top:6px}
+canvas{width:100%;height:430px;background:#08130e;border-radius:8px}
+.archive{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.archive img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.archive-card{background:#091710;padding:10px;border:1px solid var(--line);border-radius:9px}
+.tag{display:inline-block;padding:5px 8px;border-radius:5px;background:#123c29;color:#8dffc2;margin:3px}
+.good{color:var(--green)}.bad{color:var(--red)}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}canvas{height:300px}}
+</style>
+</head>
+<body>
+<header>
+<h1>◈ GEM EYE</h1>
+<small>BINANCE SPOT MARKET INTELLIGENCE</small>
+</header>
+<main>
+
+<section class="panel">
+<h3>Market Scanner</h3>
+<div class="controls">
+<input id="symbol" value="BTCUSDT" placeholder="Coin e.g. BTCUSDT">
+<select id="tf">
+<option>15m</option><option>1h</option><option>2h</option><option>4h</option><option>1d</option>
+</select>
+<select id="limit"><option>100</option><option>200</option><option>300</option><option>500</option></select>
+<button id="go">ANALYSE</button>
+</div>
+<p id="status" class="muted">Enter a Binance Spot symbol and analyse.</p>
 </section>
-<section class="stats"><div class="stat"><small>LAST PRICE</small><strong id="price">—</strong></div><div class="stat"><small>24H CHANGE*</small><strong id="change">—</strong></div><div class="stat"><small>BIAS</small><strong id="bias">—</strong></div><div class="stat"><small>CONFIRMATION</small><strong id="score">—</strong></div></section>
-<section class="panel"><h2>BINANCE SQUARE PUBLISHED SIGNALS</h2><p class="notice">Only signals successfully published by your GEM EYE Bot appear here. This is separate from the live chart analysis below.</p><div id="publishedSignals" class="report muted">Loading published signal history…</div></section>
-<section class="grid"><div class="panel"><h2 id="chartTitle">PRICE CHART</h2><canvas id="chart"></canvas><div class="legend"><span><i class="dot" style="background:#27d68a"></i>EMA10</span><span><i class="dot" style="background:#e6bd62"></i>EMA20</span><span><i class="dot" style="background:#69aefc"></i>EMA55</span><span><i class="dot" style="background:#d58cff"></i>MA50</span><span><i class="dot" style="background:#ff9b66"></i>MA100</span><span><i class="dot" style="background:#6c9bff"></i>VWAP</span><span>▮ Volume</span></div><p class="notice">*Change is between the last two selected-timeframe candles, not 24-hour change.</p></div>
-<div class="side"><div class="panel"><h2>ANALYSIS SUMMARY</h2><div class="report" id="report">Waiting for market data.</div></div><div class="panel"><h2>INDICATOR READINGS</h2><div class="metrics" id="metrics"></div></div><div class="panel"><h2>SUPPORT / RESISTANCE</h2><div class="metrics" id="levels"></div></div></div></section>
-<section class="panel"><h2>INDICATOR CONFIGURATION</h2><p class="notice">Toggle overlays and sub-indicators, and change their periods. Settings are saved in this browser.</p><div class="indicators" id="settings"></div><div class="actions"><button class="secondary" id="reset">DEFAULTS</button><button id="apply">APPLY & RE-ANALYSE</button></div></section>
-<section class="panel"><h2>PRICE ACTION / PATTERNS</h2><div id="patterns" class="report muted">No scan yet.</div></section>
-<p class="notice">Analysis only — no order execution. Binance public Spot klines are used. Indicators are approximate technical calculations; signals can conflict and do not predict guaranteed outcomes. This is not financial advice.</p><footer>GEM EYE • PERSONAL EDITION</footer>
+
+<section class="stats">
+<div class="stat">Price<b id="price">--</b></div>
+<div class="stat">24h Change<b id="change">--</b></div>
+<div class="stat">RSI 14<b id="rsi">--</b></div>
+<div class="stat">Signal Score<b id="score">--</b></div>
+</section>
+
+<section class="panel">
+<h3 id="chartTitle">Candlestick Chart</h3>
+<canvas id="chart" width="1200" height="430"></canvas>
+<div id="indicators"></div>
+<div id="patterns"></div>
+</section>
+
+<section class="panel">
+<h3>Published GEM EYE Signals</h3>
+<div id="publishedSignals" class="muted">Loading published signals...</div>
+</section>
+
+<section class="panel">
+<h3>Qualified Coin Chart Archive</h3>
+<div class="controls">
+<input id="archiveSearch" placeholder="Search coin e.g. JOE">
+<select id="archiveTf">
+<option value="all">All timeframes</option>
+<option value="1h">1H</option><option value="2h">2H</option>
+<option value="4h">4H</option><option value="1d">1D</option>
+</select>
+<button id="archiveRefresh">Refresh</button>
+</div>
+<p id="archiveStatus" class="muted">Loading saved charts...</p>
+<div id="archive" class="archive"></div>
+</section>
+
+<section class="panel">
+<h3>Indicator Settings</h3>
+<div class="controls">
+<label><input type="checkbox" id="ema10" checked> EMA 10</label>
+<label><input type="checkbox" id="ema20" checked> EMA 20</label>
+<label><input type="checkbox" id="ema55" checked> EMA 55</label>
+<label><input type="checkbox" id="ma50" checked> MA 50</label>
+<label><input type="checkbox" id="ma100" checked> MA 100</label>
+<label><input type="checkbox" id="fib" checked> Fibonacci</label>
+</div>
+</section>
+
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const BLOCKED_BASES=new Set(["METAB","SMHB","EWJB","NFLXB","VSTB","PLTRB","MSFTB","USARB","GOOGLB","DELLB","ASTSB","DRAMB","EWYB","COINB","PDBB","BOTB","CRWDB","INTWB","AVGOB","CYPHB","CRCLB","NOKB","KSTRB","BBB","BNCB","DJTB","USDEB","ALABB","AMDB","QNTB","GPROB","SECZB","SHAZB","SPCXB","MSTRB","CBRSB","NBISB","IRENB","MVLLB","TQQQB","RDDTB","SOXLB","MRNAB","SNXXB","IBMB","JPMB","AXTIB","ADBEB","CRDOB","KORUB","LITEB","CRWWB","AAPLB","BRKBB","TSMB","BEB","EWZB"]);
-function isBlockedSymbol(sym){const s=String(sym||"").toUpperCase();const base=s.endsWith("USDT")?s.slice(0,-4):s;return BLOCKED_BASES.has(base);}
+const BLOCKED_BASES=new Set(["BUSD","USDC","USDP","TUSD","FDUSD","USDE","DAI","EUR","GBP","USTC"]);
+let candles=[],lastAnalysis=null;
 
-const defs=[["EMA 10","ema10",10],["EMA 20","ema20",20],["EMA 55","ema55",55],["MA 50","ma50",50],["MA 100","ma100",100],["Bollinger Bands","boll",20],["Parabolic SAR","sar",0],["Average Value Line","avl",20],["Supertrend","super",10],["VWAP","vwap",0],["Fibonacci","fib",0],["Volume","vol",0],["MACD","macd",12],["RSI","rsi",14],["KDJ","kdj",9],["OBV","obv",0],["Williams %R","wr",14],["StochRSI","stochrsi",14],["DMI / ADX","dmi",14],["Momentum","mtm",10],["ATR","atr",14],["CCI","cci",20]];
-const defaults={ema10:true,ema20:true,ema55:true,ma50:true,ma100:true,boll:true,sar:false,avl:false,super:true,vwap:true,fib:true,vol:true,macd:true,rsi:true,kdj:false,obv:false,wr:false,stochrsi:false,dmi:true,mtm:false,atr:true,cci:false};
-let cfg=JSON.parse(localStorage.getItem("gemEyeCfg")||"null")||{...defaults}, candles=[],iv=null;
-function settings(){ $("settings").innerHTML=defs.map(([n,k,p])=>'<label class="ind"><input type="checkbox" data-k="'+k+'" '+(cfg[k]?"checked":"")+'><span>'+n+'</span>'+(p?'<input type="number" min="2" max="300" data-p="'+k+'" value="'+(cfg[k+"Period"]||p)+'">':"")+'</label>').join("");}
-function readCfg(){document.querySelectorAll("[data-k]").forEach(x=>cfg[x.dataset.k]=x.checked);document.querySelectorAll("[data-p]").forEach(x=>cfg[x.dataset.p+"Period"]=Math.max(2,Math.min(300,+x.value||14)));localStorage.setItem("gemEyeCfg",JSON.stringify(cfg));}
-settings();const mean=a=>a.reduce((s,v)=>s+v,0)/Math.max(1,a.length);
-function ema(a,p){let o=[],v=null,k=2/(p+1);for(let x of a){v=v===null?x:x*k+v*(1-k);o.push(v)}return o}
-function sma(a,p){return a.map((_,i)=>i+1<p?null:mean(a.slice(i-p+1,i+1)))}
-function rsi(a,p=14){let o=Array(a.length).fill(null);for(let i=p;i<a.length;i++){let u=0,d=0;for(let j=i-p+1;j<=i;j++){let z=a[j]-a[j-1];if(z>0)u+=z;else d-=z}o[i]=100-100/(1+(d?u/d:100))}return o}
-function calc(c){let cl=c.map(x=>x.c),hi=c.map(x=>x.h),lo=c.map(x=>x.l),vol=c.map(x=>x.v),n=c.length,o={};[10,20,55].forEach(p=>o["ema"+p]=ema(cl,cfg["ema"+p+"Period"]||p));[50,100].forEach(p=>o["ma"+p]=sma(cl,cfg["ma"+p+"Period"]||p));let bp=cfg.bollPeriod||20,mid=sma(cl,bp),sd=cl.map((_,i)=>i<bp-1?null:Math.sqrt(mean(cl.slice(i-bp+1,i+1).map(v=>(v-mean(cl.slice(i-bp+1,i+1)))**2))));o.boll={mid,up:mid.map((v,i)=>v==null?null:v+2*sd[i]),dn:mid.map((v,i)=>v==null?null:v-2*sd[i])};o.rsi=rsi(cl,cfg.rsiPeriod||14);let tr=c.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-c[i-1].c),Math.abs(x.l-c[i-1].c)):x.h-x.l);o.atr=sma(tr,cfg.atrPeriod||14);let mf=cfg.macdPeriod||12,mslow=Math.max(mf+1,mf*2+2),e12=ema(cl,mf),e26=ema(cl,mslow),m=e12.map((v,i)=>v-e26[i]),ms=ema(m,9);o.macd={line:m,signal:ms,hist:m.map((v,i)=>v-ms[i])};let tp=c.map(x=>(x.h+x.l+x.c)/3),sum=0,vsum=0;o.vwap=tp.map((v,i)=>(sum+=v*vol[i],vsum+=vol[i],sum/vsum));o.avl=sma(tp,cfg.avlPeriod||20);o.obv=[vol[0]];for(let i=1;i<n;i++)o.obv[i]=o.obv[i-1]+(cl[i]>cl[i-1]?vol[i]:cl[i]<cl[i-1]?-vol[i]:0);let wp=cfg.wrPeriod||14;o.wr=cl.map((v,i)=>{if(i<wp-1)return null;let h=Math.max(...hi.slice(i-wp+1,i+1)),l=Math.min(...lo.slice(i-wp+1,i+1));return h===l?-50:(h-v)/(h-l)*-100});let kp=cfg.kdjPeriod||9,k=50,d=50;o.kdj={k:[],d:[],j:[]};for(let i=0;i<n;i++){let h=Math.max(...hi.slice(Math.max(0,i-kp+1),i+1)),l=Math.min(...lo.slice(Math.max(0,i-kp+1),i+1)),r=h===l?50:(cl[i]-l)/(h-l)*100;k=2*k/3+r/3;d=2*d/3+k/3;o.kdj.k.push(k);o.kdj.d.push(d);o.kdj.j.push(3*k-2*d)}o.stochrsi=o.rsi.map((v,i)=>{if(v==null||i<27)return null;let a=o.rsi.slice(i-13,i+1).filter(x=>x!=null),mn=Math.min(...a),mx=Math.max(...a);return mx===mn?50:(v-mn)/(mx-mn)*100});let mp=cfg.mtmPeriod||10;o.mtm=cl.map((v,i)=>i<mp?null:v-cl[i-mp]);let cp=cfg.cciPeriod||20;o.cci=tp.map((_,i)=>{if(i<cp-1)return null;let a=tp.slice(i-cp+1,i+1),m=mean(a),md=mean(a.map(v=>Math.abs(v-m)));return md?(tp[i]-m)/(.015*md):0});let plus=[],minus=[];for(let i=0;i<n;i++){let up=i?hi[i]-hi[i-1]:0,dn=i?lo[i-1]-lo[i]:0;plus.push(up>dn&&up>0?up:0);minus.push(dn>up&&dn>0?dn:0)}o.dmi={plus,minus,adx:cl.map((_,i)=>{let a=o.atr[i]||0,p=a?100*mean(plus.slice(Math.max(0,i-13),i+1))/a:0,m=a?100*mean(minus.slice(Math.max(0,i-13),i+1))/a:0;return p+m?100*Math.abs(p-m)/(p+m):0})};let sar=lo[0],ep=hi[0],af=.02,up=true;o.sar=[];for(let i=0;i<n;i++){if(i){sar+=af*(ep-sar);if(up){sar=Math.min(sar,lo[i-1],lo[Math.max(0,i-2)]);if(lo[i]<sar){up=false;sar=ep;ep=lo[i];af=.02}else if(hi[i]>ep){ep=hi[i];af=Math.min(.2,af+.02)}}else{sar=Math.max(sar,hi[i-1],hi[Math.max(0,i-2)]);if(hi[i]>sar){up=true;sar=ep;ep=hi[i];af=.02}else if(lo[i]<ep){ep=lo[i];af=Math.min(.2,af+.02)}}}o.sar.push(sar)}let st=[],trend=1,prev=cl[0];for(let i=0;i<n;i++){if(i&&cl[i]>prev)trend=1;else if(i&&cl[i]<prev)trend=-1;st.push((hi[i]+lo[i])/2+(trend===1?-1:1)*3*(o.atr[i]||0));prev=cl[i]}o.super={line:st,trend};let fh=Math.max(...hi.slice(-60)),fl=Math.min(...lo.slice(-60));o.fib={high:fh,low:fl,levels:[.236,.382,.5,.618,.786].map(r=>({r,v:fh-(fh-fl)*r}))};o.levels={support:Math.min(...lo.slice(-30)),resistance:Math.max(...hi.slice(-30))};return o}
-function fmt(v){return v==null||!Number.isFinite(v)?"—":v>=100?v.toFixed(2):v>=1?v.toFixed(4):v.toPrecision(5)}
-function patterns(c){let a=c.at(-2),b=c.at(-1),body=Math.abs(b.c-b.o),range=b.h-b.l,p=[];if(range&&body/range<.1)p.push("Doji");if(range&&Math.min(b.o,b.c)-b.l>body*2)p.push("Hammer-like");if(b.c>b.o&&a.c<a.o&&b.o<=a.c&&b.c>=a.o)p.push("Bullish engulfing");if(b.c<b.o&&a.c>a.o&&b.o>=a.c&&b.c<=a.o)p.push("Bearish engulfing");let prev=c.slice(-21,-1);if(b.c>Math.max(...prev.map(x=>x.h)))p.push("20-candle high breakout");if(b.c<Math.min(...prev.map(x=>x.l)))p.push("20-candle low breakdown");return p.length?p:["No clear basic candle pattern detected"]}
-function draw(){let cv=$("chart"),w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;let x=cv.getContext("2d");x.scale(d,d);x.fillStyle="#08130f";x.fillRect(0,0,w,h);if(!candles.length)return;let n=candles.length,N=Math.min(n,150),s=n-N,a=candles.slice(s),pad={l:7,r:62,t:14,b:40},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b,high=Math.max(...a.map(v=>v.h)),low=Math.min(...a.map(v=>v.l));if(cfg.fib){high=Math.max(high,iv.fib.high);low=Math.min(low,iv.fib.low)}let ext=(high-low)*.08||1;high+=ext;low-=ext;let Y=v=>pad.t+(high-v)/(high-low)*ch,X=i=>pad.l+i*cw/N,step=cw/N,bw=Math.max(2,step*.62);x.font="10px system-ui";x.fillStyle="#8ba69b";x.strokeStyle="#1c382e";for(let j=0;j<=4;j++){let y=pad.t+ch*j/4;x.beginPath();x.moveTo(pad.l,y);x.lineTo(w-pad.r,y);x.stroke();x.fillText(fmt(high-(high-low)*j/4),w-pad.r+4,y+3)}a.forEach((c,j)=>{let xx=X(j)+step/2;x.strokeStyle=c.c>=c.o?"#27d68a":"#ff6475";x.fillStyle=x.strokeStyle;x.beginPath();x.moveTo(xx,Y(c.h));x.lineTo(xx,Y(c.l));x.stroke();x.fillRect(xx-bw/2,Y(Math.max(c.o,c.c)),bw,Math.max(1,Y(Math.min(c.o,c.c))-Y(Math.max(c.o,c.c))))});function line(arr,col){x.beginPath();x.strokeStyle=col;x.lineWidth=1.4;let started=false;arr.slice(s).forEach((v,j)=>{if(v==null||!Number.isFinite(v)){started=false;return}if(!started){x.moveTo(X(j)+step/2,Y(v));started=true}else x.lineTo(X(j)+step/2,Y(v))});x.stroke()}if(cfg.ema10)line(iv.ema10,"#27d68a");if(cfg.ema20)line(iv.ema20,"#e6bd62");if(cfg.ema55)line(iv.ema55,"#69aefc");if(cfg.ma50)line(iv.ma50,"#d58cff");if(cfg.ma100)line(iv.ma100,"#ff9b66");if(cfg.vwap)line(iv.vwap,"#6c9bff");if(cfg.boll){line(iv.boll.up,"#537cba");line(iv.boll.dn,"#537cba")}if(cfg.super)line(iv.super.line,"#ffca65");if(cfg.sar){x.fillStyle="#f5d77d";iv.sar.slice(s).forEach((v,j)=>{x.beginPath();x.arc(X(j)+step/2,Y(v),2,0,7);x.fill()})}if(cfg.fib)iv.fib.levels.forEach(z=>{let y=Y(z.v);x.setLineDash([4,4]);x.strokeStyle="#9b80ca";x.beginPath();x.moveTo(pad.l,y);x.lineTo(w-pad.r,y);x.stroke();x.setLineDash([]);x.fillStyle="#c2a9e9";x.fillText((z.r*100).toFixed(1)+"%",pad.l+3,y-3)});let maxv=Math.max(...a.map(v=>v.v));a.forEach((c,j)=>{let bh=c.v/maxv*24;x.fillStyle="#355e4d";x.fillRect(X(j)+step*.2,h-35+24-bh,Math.max(1,step*.5),bh)})}
-function render(){let c=candles,z=iv,last=c.at(-1),prev=c.at(-2),pct=(last.c/prev.c-1)*100; $("price").textContent=fmt(last.c);$("change").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";$("change").className=pct>=0?"green":"red";$("chartTitle").textContent=$("symbol").value+" • "+$("tf").value+" • BINANCE SPOT";let val=k=>z[k]?.at(-1),votes=[];function vote(n,b){if(b===true)votes.push([n,1]);else if(b===false)votes.push([n,-1])}vote("EMA alignment",val("ema10")>val("ema20")&&val("ema20")>val("ema55"));vote("MA trend",val("ma50")>val("ma100"));vote("VWAP",last.c>val("vwap"));vote("Supertrend",z.super.trend===1);vote("RSI",val("rsi")>50&&val("rsi")<70?true:val("rsi")<45?false:null);vote("MACD",z.macd.hist.at(-1)>0);vote("DMI",z.dmi.plus.at(-1)>z.dmi.minus.at(-1));vote("Bollinger mid",last.c>z.boll.mid.at(-1));vote("OBV slope",z.obv.at(-1)>z.obv.at(-6));vote("CCI",val("cci")>0);let score=Math.round((votes.reduce((s,v)=>s+v[1],0)+10)/20*100),sum=votes.reduce((s,v)=>s+v[1],0),bias=sum>=3?"BULLISH":sum<=-3?"BEARISH":"MIXED / SIDEWAYS";$("bias").textContent=bias;$("bias").className=sum>=3?"green":sum<=-3?"red":"gold";$("score").textContent=score+"/100";$("score").className=score>=60?"green":score<=40?"red":"gold";$("report").innerHTML="<b>"+bias+"</b> • "+score+"/100 confirmation<br>Last candle close: <b>"+fmt(last.c)+"</b><br>Change vs previous candle: "+pct.toFixed(2)+"%<br>ATR(14): "+fmt(val("atr"))+"<br><br>"+votes.map(v=>"• "+v[0]+": "+(v[1]>0?"bullish":"bearish")).join("<br>")+"<br><br><span class=muted>Simple indicator vote, not a probability or prediction.</span>";let rows=[["RSI 14",val("rsi")],["MACD histogram",z.macd.hist.at(-1)],["ATR 14",val("atr")],["ADX (approx.)",z.dmi.adx.at(-1)],["Williams %R",val("wr")],["CCI 20",val("cci")],["KDJ J",z.kdj.j.at(-1)],["VWAP",val("vwap")],["Volume",last.v],["OBV",z.obv.at(-1)]];$("metrics").innerHTML=rows.map(v=>'<div class="metric"><small>'+v[0]+'</small><b>'+fmt(v[1])+'</b></div>').join("");$("levels").innerHTML=[["Support",z.levels.support],["Resistance",z.levels.resistance],["Fib 0.382",z.fib.levels[1].v],["Fib 0.618",z.fib.levels[3].v]].map(v=>'<div class="metric"><small>'+v[0]+'</small><b>'+fmt(v[1])+'</b></div>').join("");$("patterns").innerHTML=patterns(c).map(v=>'<span class="pill">'+v+'</span>').join("");draw()}
-async function analyse(){let sym=$("symbol").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(!sym)return;if(!sym.endsWith("USDT"))sym+="USDT";if(isBlockedSymbol(sym)){$("status").textContent="Blocked asset: Binance bStock / tokenized stock is excluded from GEM EYE.";$("status").className="wide notice red";return;}$("symbol").value=sym;$("go").disabled=true;$("status").textContent="Loading Binance Spot candles…";try{let u="https://api.binance.com/api/v3/klines?symbol="+sym+"&interval="+$("tf").value+"&limit="+$("limit").value,r=await fetch(u);if(!r.ok)throw Error(r.status===400?"Invalid Spot symbol or Binance rejected the request.":"Binance API HTTP "+r.status);let raw=await r.json();if(!Array.isArray(raw)||!raw.length)throw Error("No candle data received");candles=raw.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));iv=calc(candles);render();$("status").textContent="Loaded "+candles.length+" candles • Updated "+new Date().toLocaleTimeString()}catch(e){$("status").textContent=e.message+" • Retry later if Binance API is unavailable on this network.";$("status").className="wide notice red"}finally{$("go").disabled=false}}
-async function loadPublishedSignals(){
- const box=$("publishedSignals");
- try{
-  const r=await fetch("./published_signals.json?ts="+Date.now(),{cache:"no-store"});
-  if(!r.ok)throw Error("published_signals.json HTTP "+r.status);
-  const data=await r.json();
-  const items=(Array.isArray(data)?data:[])
-   .filter(x=>x&&typeof x==="object"&&!isBlockedSymbol(x.symbol||x.base))
-   .sort((a,b)=>(Number(b.published_at)||0)-(Number(a.published_at)||0)).slice(0,100);
-  box.replaceChildren();
-  if(!items.length){
-   box.textContent="No confirmed Binance Square posts recorded yet. Signals will appear after the Bot publishes successfully.";
-   return;
-  }
-  for(const item of items){
-   const card=document.createElement("div");
-   card.className="signal-row";
-   const title=document.createElement("b");
-   title.className=item.direction==="SELL"?"red":"green";
-   title.textContent="$"+String(item.base||"")+" / USDT • "+String(item.mode||"SIGNAL")+" "+String(item.timeframe||"");
-   card.appendChild(title);
-   const dt=item.published_at?new Date(Number(item.published_at)*1000).toLocaleString():"";
-   const lines=[
-    dt+(item.label?" • "+String(item.label):""),
-    "Direction: "+String(item.direction||"—")+" • Score: "+(item.score==null?"—":String(item.score)+"/100"),
-    "Entry: "+fmt(item.entry)+" • SL: "+fmt(item.stop_loss)+" • TP1: "+fmt(item.tp1)+" • TP2: "+fmt(item.tp2),
-    String(item.metric||"")
-   ];
-   for(const line of lines){
-    const row=document.createElement("div");
-    row.className="notice";
-    row.textContent=line;
-    card.appendChild(row);
-   }
-   box.appendChild(card);
-  }
- }catch(e){
-  box.textContent="Published history unavailable. Check that the Bot workflow generated docs/published_signals.json. ("+e.message+")";
+function ema(data,period){
+ let k=2/(period+1),out=[],v=data[0];
+ data.forEach((x,i)=>{v=i===0?x:x*k+v*(1-k);out.push(v)});
+ return out;
+}
+function sma(data,p){
+ return data.map((_,i)=>i+1<p?null:data.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p);
+}
+function rsi(data,p=14){
+ let gains=0,losses=0;
+ for(let i=1;i<=p;i++){let d=data[i]-data[i-1];if(d>0)gains+=d;else losses-=d}
+ let ag=gains/p,al=losses/p;
+ for(let i=p+1;i<data.length;i++){
+ let d=data[i]-data[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;
+ }
+ return al===0?100:100-100/(1+ag/al);
+}
+function detectPatterns(c){
+ let out=[],a=c.at(-1),b=c.at(-2),body=Math.abs(a[4]-a[1]),range=a[2]-a[3];
+ if(range>0&&body/range<.12)out.push("Doji");
+ if(a[4]>a[1]&&b[4]<b[1]&&a[4]>b[1]&&a[1]<b[4])out.push("Bullish Engulfing");
+ if(a[4]<a[1]&&b[4]>b[1]&&a[4]<b[1]&&a[1]>b[4])out.push("Bearish Engulfing");
+ if(range>0&&Math.min(a[1],a[4])-a[3]>body*2)out.push("Hammer / Lower Wick Rejection");
+ let closes=c.map(x=>x[4]),recent=closes.slice(-21,-1),high=Math.max(...recent),low=Math.min(...recent);
+ if(a[4]>high)out.push("20-candle Breakout");
+ if(a[4]<low)out.push("20-candle Breakdown");
+ return out;
+}
+function drawChart(c){
+ const cv=$("chart"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);
+ let max=Math.max(...c.map(x=>x[2])),min=Math.min(...c.map(x=>x[3]));
+ let pad=30,top=20,bottom=30,scale=(H-top-bottom)/(max-min||1);
+ const y=v=>H-bottom-(v-min)*scale;
+ ctx.strokeStyle="#173c2a";ctx.lineWidth=1;
+ for(let i=0;i<6;i++){let yy=top+i*(H-top-bottom)/5;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(W,yy);ctx.stroke()}
+ let step=(W-pad*2)/c.length,bodyW=Math.max(2,step*.62);
+ c.forEach((x,i)=>{
+ let xx=pad+i*step+step/2,up=x[4]>=x[1];
+ ctx.strokeStyle=up?"#00e58a":"#ff6374";ctx.fillStyle=ctx.strokeStyle;
+ ctx.beginPath();ctx.moveTo(xx,y(x[2]));ctx.lineTo(xx,y(x[3]));ctx.stroke();
+ let yy=Math.min(y(x[1]),y(x[4])),hh=Math.max(1,Math.abs(y(x[1])-y(x[4])));
+ ctx.fillRect(xx-bodyW/2,yy,bodyW,hh);
+ });
+ const closes=c.map(x=>x[4]);
+ function line(arr,color){
+ ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;let started=false;
+ arr.forEach((v,i)=>{if(v==null)return;let xx=pad+i*step+step/2;if(!started){ctx.moveTo(xx,y(v));started=true}else ctx.lineTo(xx,y(v))});
+ ctx.stroke();
+ }
+ if($("ema10").checked)line(ema(closes,10),"#ffd166");
+ if($("ema20").checked)line(ema(closes,20),"#45b7ff");
+ if($("ema55").checked)line(ema(closes,55),"#c792ea");
+ if($("ma50").checked)line(sma(closes,50),"#ff9f43");
+ if($("ma100").checked)line(sma(closes,100),"#f4f4f4");
+ if($("fib").checked){
+ let hi=max,lo=min,d=hi-lo;
+ [.236,.382,.5,.618,.786].forEach(f=>{
+ let yy=y(hi-d*f);ctx.strokeStyle="#567d65";ctx.setLineDash([5,5]);
+ ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-pad,yy);ctx.stroke();ctx.setLineDash([]);
+ });
  }
 }
-$("go").onclick=analyse;$("symbol").onkeydown=e=>{if(e.key==="Enter")analyse()};$("apply").onclick=()=>{readCfg();analyse()};$("reset").onclick=()=>{cfg={...defaults};localStorage.setItem("gemEyeCfg",JSON.stringify(cfg));settings();analyse()};window.onresize=()=>candles.length&&draw();analyse();loadPublishedSignals();setInterval(loadPublishedSignals,60000);
-</script></body></html>
+async function analyse(){
+ let sym=$("symbol").value.trim().toUpperCase(),tf=$("tf").value;
+ if(!/^[A-Z0-9]{2,20}USDT$/.test(sym)||BLOCKED_BASES.has(sym.replace("USDT",""))){
+ $("status").textContent="Invalid or blocked Spot symbol.";return;
+ }
+ $("status").textContent="Fetching Binance Spot data...";
+ try{
+ let url=`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${$("limit").value}`;
+ let res=await fetch(url);if(!res.ok)throw Error("Binance API: "+res.status);
+ let raw=await res.json();
+ candles=raw.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]]);
+ let closes=candles.map(x=>x[4]),last=closes.at(-1),r=rsi(closes);
+ let e20=ema(closes,20).at(-1),e55=ema(closes,55).at(-1);
+ let score=50+(last>e20?12:-12)+(e20>e55?15:-15)+(r>50&&r<70?10:r<35?5:-5);
+ score=Math.max(0,Math.min(100,Math.round(score)));
+ $("price").textContent=last.toPrecision(8);
+ $("rsi").textContent=r.toFixed(2);
+ $("score").textContent=score+"/100";
+ $("chartTitle").textContent=sym+" • "+tf+" • Binance Spot";
+ let ticker=await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${sym}`).then(x=>x.json());
+ $("change").textContent=Number(ticker.priceChangePercent).toFixed(2)+"%";
+ $("change").className=Number(ticker.priceChangePercent)>=0?"good":"bad";
+ drawChart(candles);
+ let pats=detectPatterns(candles);
+ $("patterns").innerHTML="<b>Detected patterns:</b> "+(pats.length?pats.map(x=>`<span class="tag">${x}</span>`).join(""):"No confirmed basic pattern");
+ $("indicators").textContent=`EMA20: ${e20.toPrecision(8)} | EMA55: ${e55.toPrecision(8)} | RSI: ${r.toFixed(2)}`;
+ $("status").textContent="Analysis completed.";
+ }catch(e){$("status").textContent="Error: "+e.message}
+}
+$("go").onclick=analyse;
+["ema10","ema20","ema55","ma50","ma100","fib"].forEach(id=>$(id).onchange=()=>{if(candles.length)drawChart(candles)});
+
+async function loadPublishedSignals(){
+ try{
+ let r=await fetch("./published_signals.json?"+Date.now());
+ if(!r.ok)throw Error("No published signal file");
+ let data=await r.json();
+ let arr=Array.isArray(data)?data:(data.signals||[]);
+ $("publishedSignals").innerHTML=arr.length?arr.slice().reverse().slice(0,50).map(s=>
+ `<div class="archive-card"><b>${s.symbol||s.coin||"Coin"}</b> <span class="tag">${s.timeframe||s.tf||""}</span><p>${s.reason||s.message||s.signal||""}</p><small>${s.time||s.timestamp||""}</small></div>`
+ ).join(""):"No published signals yet.";
+ }catch(e){$("publishedSignals").textContent="Published signals not available yet."}
+}
+let archiveItems=[];
+async function loadArchive(){
+ $("archiveStatus").textContent="Loading chart archive...";
+ try{
+ let r=await fetch("./charts/index.json?"+Date.now());
+ if(!r.ok)throw Error("Chart index not found");
+ let data=await r.json();
+ archiveItems=Array.isArray(data)?data:(data.charts||[]);
+ renderArchive();
+ }catch(e){$("archiveStatus").textContent="Archive unavailable: "+e.message}
+}
+function renderArchive(){
+ let q=$("archiveSearch").value.trim().toUpperCase(),tf=$("archiveTf").value;
+ let list=archiveItems.filter(x=>{
+ let name=typeof x==="string"?x:(x.symbol||x.coin||x.file||"");
+ let frame=typeof x==="string"?(x.match(/_(1h|2h|4h|1d)\.png$/i)||[])[1]:x.timeframe||x.tf;
+ return name.toUpperCase().includes(q)&&(tf==="all"||frame===tf);
+ });
+ $("archive").innerHTML=list.map(x=>{
+ let file=typeof x==="string"?x:(x.path||x.file||"");
+ let name=typeof x==="string"?x.split("/").pop():x.symbol||x.coin||file;
+ if(!file.startsWith("http")&&!file.startsWith("./"))file="./charts/"+file.replace(/^\/+/,"");
+ return `<div class="archive-card"><b>${name}</b><img loading="lazy" src="${file}" alt="${name} chart"><p class="muted">${file.split("_").at(-1)}</p></div>`;
+ }).join("");
+ $("archiveStatus").textContent=`Showing ${list.length} of ${archiveItems.length} saved charts.`;
+}
+$("archiveRefresh").onclick=loadArchive;
+$("archiveSearch").oninput=renderArchive;
+$("archiveTf").onchange=renderArchive;
+loadPublishedSignals();loadArchive();
+</script>
+</body>
+</html>

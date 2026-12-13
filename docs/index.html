@@ -66,6 +66,11 @@ td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}
 </section>
 
 <section class="panel">
+<h3>Spot + Futures Order Flow</h3>
+<div id="orderFlow" class="muted">Order Flow snapshots will appear after the scanner processes qualified coins.</div><small class="muted">Sampled trade delta/CVD estimate, not complete historical CVD. Order-book data is a snapshot; unavailable inputs show N/A. Futures data is analysis-only; no Futures trading.</small>
+</section>
+
+<section class="panel">
 <h3>Published GEM EYE Signals</h3>
 <div id="publishedSignals" class="muted">Loading published signals...</div>
 </section>
@@ -126,6 +131,15 @@ function detectPatterns(c){
  if(a[4]>a[1]&&b[4]<b[1]&&a[4]>b[1]&&a[1]<b[4])out.push("Bullish Engulfing");
  if(a[4]<a[1]&&b[4]>b[1]&&a[4]<b[1]&&a[1]>b[4])out.push("Bearish Engulfing");
  if(range>0&&Math.min(a[1],a[4])-a[3]>body*2)out.push("Hammer / Lower Wick Rejection");
+ let highs=c.map(x=>x[2]),lows=c.map(x=>x[3]),pH=[],pL=[];
+ for(let i=2;i<c.length-2;i++){if(highs[i]>highs[i-1]&&highs[i]>highs[i-2]&&highs[i]>=highs[i+1]&&highs[i]>=highs[i+2])pH.push(i);if(lows[i]<lows[i-1]&&lows[i]<lows[i-2]&&lows[i]<=lows[i+1]&&lows[i]<=lows[i+2])pL.push(i)}
+ const near=(x,y,t=.018)=>Math.abs(x-y)/Math.max((x+y)/2,1e-12)<=t;
+ if(pH.length>=2&&near(highs[pH.at(-1)],highs[pH.at(-2)]))out.push("Double Top");
+ if(pL.length>=2&&near(lows[pL.at(-1)],lows[pL.at(-2)]))out.push("Double Bottom");
+ if(pH.length>=3){let [i,j,k]=pH.slice(-3);if(highs[j]>highs[i]*1.012&&highs[j]>highs[k]*1.012&&near(highs[i],highs[k],.035))out.push("Head & Shoulders")}
+ if(pL.length>=3){let [i,j,k]=pL.slice(-3);if(lows[j]<lows[i]*.988&&lows[j]<lows[k]*.988&&near(lows[i],lows[k],.035))out.push("Inverse Head & Shoulders")}
+ if(pH.length>=2&&pL.length>=2){let h1=pH.at(-2),h2=pH.at(-1),l1=pL.at(-2),l2=pL.at(-1);if(highs[h2]<highs[h1]&&lows[l2]>lows[l1])out.push("Triangle")}
+ if(pH.length>=2&&pL.length>=2){let h1=pH.at(-2),h2=pH.at(-1),l1=pL.at(-2),l2=pL.at(-1),hs=(highs[h2]-highs[h1])/Math.max(1,h2-h1),ls=(lows[l2]-lows[l1])/Math.max(1,l2-l1);if(hs<0&&ls<0&&Math.abs(hs)>Math.abs(ls))out.push("Falling Wedge");else if(hs>0&&ls>0&&Math.abs(ls)>Math.abs(hs))out.push("Rising Wedge")}
  let closes=c.map(x=>x[4]),recent=closes.slice(-21,-1),high=Math.max(...recent),low=Math.min(...recent);
  if(a[4]>high)out.push("20-candle Breakout");
  if(a[4]<low)out.push("20-candle Breakdown");
@@ -165,7 +179,7 @@ function drawChart(c){
  ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-pad,yy);ctx.stroke();ctx.setLineDash([]);
  });
  }
- // Confirmed swing highs/lows, support/resistance and breakout markers.
+ // Confirmed swing highs/lows, support/resistance, trendlines and pattern geometry.
  const highs=c.map(x=>x[2]),lows=c.map(x=>x[3]),pivL=[],pivH=[];
  for(let i=2;i<c.length-2;i++){
    if(lows[i]<lows[i-1]&&lows[i]<lows[i-2]&&lows[i]<=lows[i+1]&&lows[i]<=lows[i+2])pivL.push(i);
@@ -186,6 +200,19 @@ function drawChart(c){
    ctx.stroke();ctx.restore();
  }
  drawTrend(pivL,lows,"#00e58a");drawTrend(pivH,highs,"#ffad55");
+ // Conservative geometric pattern annotations (only confirmed swing pivots).
+ const near=(a,b,t=.018)=>Math.abs(a-b)/Math.max((a+b)/2,1e-12)<=t;
+ function markPattern(name,pts,color){
+   ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=3;ctx.beginPath();
+   pts.forEach((p,i)=>{let xx=pad+p[0]*step+step/2,yy=y(p[1]);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy)});ctx.stroke();
+   pts.forEach(p=>{let xx=pad+p[0]*step+step/2,yy=y(p[1]);ctx.beginPath();ctx.arc(xx,yy,5,0,Math.PI*2);ctx.fill()});
+   ctx.font="bold 13px Arial";let p=pts[Math.floor(pts.length/2)];ctx.fillText(name,Math.max(pad,pad+p[0]*step),Math.max(15,y(p[1])-15));ctx.restore();
+ }
+ if(pivH.length>=2){let a=pivH.at(-2),b=pivH.at(-1);if(near(highs[a],highs[b]))markPattern("DOUBLE TOP",[[a,highs[a]],[b,highs[b]]],"#ff6374")}
+ if(pivL.length>=2){let a=pivL.at(-2),b=pivL.at(-1);if(near(lows[a],lows[b]))markPattern("DOUBLE BOTTOM",[[a,lows[a]],[b,lows[b]]],"#00e58a")}
+ if(pivH.length>=3){let [a,b,d]=pivH.slice(-3);if(highs[b]>highs[a]*1.012&&highs[b]>highs[d]*1.012&&near(highs[a],highs[d],.035))markPattern("HEAD & SHOULDERS",[[a,highs[a]],[b,highs[b]],[d,highs[d]]],"#ff6374")}
+ if(pivL.length>=3){let [a,b,d]=pivL.slice(-3);if(lows[b]<lows[a]*.988&&lows[b]<lows[d]*.988&&near(lows[a],lows[d],.035))markPattern("INVERSE H&S",[[a,lows[a]],[b,lows[b]],[d,lows[d]]],"#00e58a")}
+ if(pivH.length>=2&&pivL.length>=2){let h1=pivH.at(-2),h2=pivH.at(-1),l1=pivL.at(-2),l2=pivL.at(-1);if(highs[h2]<highs[h1]&&lows[l2]>lows[l1]){markPattern("TRIANGLE",[[h1,highs[h1]],[h2,highs[h2]]],"#ffd166");markPattern("",[[l1,lows[l1]],[l2,lows[l2]]],"#ffd166")}}
  const priorHigh=Math.max(...highs.slice(-21,-1)),priorLow=Math.min(...lows.slice(-21,-1)),last=c.at(-1);
  if(last[4]>priorHigh||last[4]<priorLow){
    const xx=pad+(c.length-1)*step+step/2,yy=y(last[4]),up=last[4]>priorHigh;
@@ -236,6 +263,17 @@ async function loadPublishedSignals(){
  ).join(""):"No published signals yet.";
  }catch(e){$("publishedSignals").textContent="Published signals not available yet."}
 }
+async function loadOrderFlow(){
+ try{
+  let r=await fetch("./order_flow.json?"+Date.now());if(!r.ok)throw Error("No saved Order Flow data yet");
+  let data=await r.json(),items=Object.values(data||{}).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).slice(0,12);
+  $("orderFlow").innerHTML=items.length?items.map(x=>{
+   let spot=x.spot||{},fut=x.futures||{};
+   const pct=v=>v==null?"N/A":Number(v).toFixed(2)+"%";
+   return `<div class="archive-card"><b>${x.symbol||""}</b> <span class="tag">OF ${x.score==null?"N/A":x.score+"/100"}</span><p>Spot Delta: ${pct(spot.delta_pct)} | Futures Delta: ${pct(fut.delta_pct)}</p><p>Spot sampled CVD: ${spot.cvd_quote_sample==null?"N/A":Number(spot.cvd_quote_sample).toPrecision(5)} quote units | Futures sampled CVD: ${fut.cvd_quote_sample==null?"N/A":Number(fut.cvd_quote_sample).toPrecision(5)}</p><p>Liquidity: ${x.liquidity_sweep||"N/A"}</p><p>OI change: ${pct(x.open_interest_change_pct)} | Funding: ${x.funding_rate==null?"N/A":(Number(x.funding_rate)*100).toFixed(4)+"%"} | L/S: ${x.global_long_short_ratio==null?"N/A":Number(x.global_long_short_ratio).toFixed(2)}</p><small>Data coverage ${Math.round((x.coverage||0)*100)}% • ${new Date((x.timestamp||0)*1000).toLocaleString()}</small></div>`
+  }).join(""):"No snapshots yet.";
+ }catch(e){$("orderFlow").textContent=e.message+". It will populate when a coin reaches the order-flow scan."}
+}
 let archiveItems=[];
 async function loadArchive(){
  $("archiveStatus").textContent="Loading chart archive...";
@@ -265,7 +303,7 @@ function renderArchive(){
 $("archiveRefresh").onclick=loadArchive;
 $("archiveSearch").oninput=renderArchive;
 $("archiveTf").onchange=renderArchive;
-loadPublishedSignals();loadArchive();
+loadPublishedSignals();loadArchive();loadOrderFlow();
 </script>
 </body>
 </html>

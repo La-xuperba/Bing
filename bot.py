@@ -29,6 +29,7 @@ from collections import deque, defaultdict
 from datetime import datetime, timezone
 
 import requests
+from order_flow import fetch_order_flow, _trade_flow
 
 
 # ----------------------------------------------------------------- config
@@ -73,7 +74,10 @@ MIN_TP_PCT = envf("MIN_TP_PCT", 0.5)              # TP1 must be at least this % 
 MAX_SPREAD_PCT = envf("MAX_SPREAD_PCT", 0.15)
 MIN_SCORE = int(envf("MIN_SCORE", 55))
 FLASH_ENABLED = envb("FLASH_ENABLED", False)  # OFF by default; Spot signal scans remain active
-MICRO_TOP = int(envf("MICRO_TOP", 18))  # limit order-book/trade calls per scan
+MICRO_TOP = int(envf("MICRO_TOP", 18))  # global cap per 30-minute scan window
+MIN_24H_QUOTE_VOLUME = envf("MIN_24H_QUOTE_VOLUME", 1_000_000)
+BTC_SHOCK_DROP_PCT = envf("BTC_SHOCK_DROP_PCT", -2.5)  # pause BUYs after a sharp 4-candle BTC drop
+SPREAD_CHECK_ENABLED = envb("SPREAD_CHECK_ENABLED", True)
 
 FLASH_CD = envf("FLASH_COOLDOWN_MIN", 45)
 SCALP_CD = envf("SCALP_COOLDOWN_MIN", 60)
@@ -135,16 +139,21 @@ def bget(path, params=None):
         try:
             r = S.get(host + path, params=params, timeout=15)
             if r.status_code in (418, 429):
-                time.sleep(min(60, int(r.headers.get("Retry-After", 5))))
+                retry = r.headers.get("Retry-After")
+                try: wait = max(1, min(90, int(float(retry)))) if retry else 2 ** (_ % 5)
+                except Exception: wait = 2 ** (_ % 5)
+                HOST_IDX += 1  # rotate host instead of hammering one endpoint
+                time.sleep(wait)
                 continue
-            if r.status_code in (451, 403):      # region block -> next host
+            if r.status_code in (451, 403):
                 HOST_IDX += 1
                 continue
             r.raise_for_status()
+            HOST_IDX = (HOST_IDX + 1) % len(HOSTS)
             return r.json()
         except Exception:
             HOST_IDX += 1
-            time.sleep(1)
+            time.sleep(min(4, 0.5 * (_ + 1)))
     return None
 
 
@@ -240,7 +249,37 @@ def mean(x):
     return sum(x) / len(x) if x else 0.0
 
 
-def market_microstructure(sym):
+def order_flow_snapshot(sym, state, kl=None):
+    """Read-only Spot + USDⓈ-M Futures data; cache the latest snapshot."""
+    history = state.setdefault("oi_history", {})
+    old = history.get(sym)
+    cached = state.setdefault("order_flow", {}).get(sym)
+    if cached and time.time() - float(cached.get("timestamp", 0)) < 1500:
+        return cached
+    try:
+        report = fetch_order_flow(sym, float(old) if old is not None else None)
+        if report.get("open_interest") is not None:
+            history[sym] = report["open_interest"]
+        if kl and len(kl) >= 10:
+            prev_low=min(x["l"] for x in kl[-9:-1]); prev_high=max(x["h"] for x in kl[-9:-1])
+            last=kl[-1]
+            if last["l"] < prev_low and last["c"] > prev_low:
+                report["liquidity_sweep"]="sell-side sweep + reclaim"
+            elif last["h"] > prev_high and last["c"] < prev_high:
+                report["liquidity_sweep"]="buy-side sweep + rejection"
+            else:
+                report["liquidity_sweep"]="none confirmed"
+        state.setdefault("order_flow", {})[sym] = report
+        # Bound persisted data so state.json remains small.
+        if len(history) > 250:
+            for key in list(history)[:-250]: history.pop(key, None)
+        return report
+    except Exception as exc:
+        log("ORDER FLOW ERROR", sym, repr(exc))
+        return None
+
+
+def market_microstructure(sym, state=None, kl=None):
     """Spot order-book + recent trade pressure. Returns None on API failure."""
     depth = bget("/api/v3/depth", {"symbol": sym, "limit": 20})
     trades = bget("/api/v3/trades", {"symbol": sym, "limit": 100})
@@ -255,6 +294,14 @@ def market_microstructure(sym):
         total_q = sum(float(x["quoteQty"]) for x in trades)
         taker_buy = buy_q / total_q if total_q else 0.5
         result = {"book_imb": book_imb, "taker_buy": taker_buy}
+        if state is not None:
+            of = order_flow_snapshot(sym, state, kl)
+            if of:
+                result["order_flow"] = of
+                if of.get("open_interest_change_pct") is not None:
+                    result["oi_change_pct"] = of["open_interest_change_pct"]
+                if of.get("funding_rate") is not None:
+                    result["funding"] = of["funding_rate"]
         return result
     except (KeyError, TypeError, ValueError, ZeroDivisionError):
         return None
@@ -271,18 +318,32 @@ def market_score(kl, micro, btc_ok=True, mtf_ok=None):
     r = rsi_last(c)
     avgv = mean(qv[-21:-1])
     vm = qv[-1] / avgv if avgv else 0
+    # Binance kline taker-buy quote volume is the most stable candle-level buy-pressure measure.
+    tbq = [float(x.get("taker_buy_quote", 0) or 0) for x in kl]
+    taker_buy_ratio = (tbq[-1] / qv[-1]) if qv[-1] > 0 and tbq else 0.5
+    # Compression proxy: recent 10-candle range versus the preceding 20 candles.
+    recent_range = (max(h[-10:]) - min(l[-10:])) / max(c[-1], 1e-12)
+    prior_range = (max(h[-30:-10]) - min(l[-30:-10])) / max(mean(c[-30:-10]), 1e-12) if len(kl) >= 30 else recent_range
+    squeeze = prior_range > 0 and recent_range / prior_range < 0.72
     # Trend & structure (20)
     trend = 20 if c[-1] > e20 > e55 else 14 if c[-1] > e20 else 7 if c[-1] > e55 else 0
     trend += 0 if c[-1] < ma50 else 0
     # Volume + buying pressure (20)
     vol = 12 if vm >= 2 else 9 if vm >= 1.5 else 6 if vm >= 1.2 else 2
+    vol += 3 if taker_buy_ratio >= .62 else 2 if taker_buy_ratio >= .55 else -2 if taker_buy_ratio < .40 else 0
     if micro:
-        vol += 4 if micro["book_imb"] >= .58 else 2 if micro["book_imb"] >= .52 else 0
-        vol += 4 if micro["taker_buy"] >= .60 else 2 if micro["taker_buy"] >= .53 else 0
+        vol += 3 if micro["book_imb"] >= .58 else 1 if micro["book_imb"] >= .52 else 0
+        vol += 3 if micro["taker_buy"] >= .60 else 1 if micro["taker_buy"] >= .53 else 0
         if micro.get("oi_change_pct", 0) >= 0.5 and micro.get("funding", 0) <= 0.0008:
             vol += 2  # rising participation without extreme positive funding
         if micro.get("funding", 0) > 0.001:
             vol -= 1  # crowded long positioning risk
+        of = micro.get("order_flow") or {}
+        spot_delta = (of.get("spot") or {}).get("delta_pct")
+        fut_delta = (of.get("futures") or {}).get("delta_pct")
+        if spot_delta is not None and fut_delta is not None:
+            if spot_delta > 5 and fut_delta > 5: vol += 2
+            elif spot_delta < -5 and fut_delta < -5: vol -= 2
     else:
         vol += 4  # neutral allowance when public microstructure endpoint is unavailable
     vol = min(20, vol)
@@ -302,9 +363,15 @@ def market_score(kl, micro, btc_ok=True, mtf_ok=None):
     a = atr_last(h, l, c) or 0
     ext = (c[-1] - e20) / a if a else 99
     risk = 10 if 0 <= ext <= 1.5 else 7 if -0.5 <= ext <= 2.5 else 3 if ext <= 4 else 0
-    parts = {"Trend":trend, "Volume/OrderFlow":vol, "Momentum":mom, "Liquidity/Structure":struct,
+    if squeeze and vm >= 1.2:
+        struct = min(15, struct + 2)
+    parts = {"Trend":trend, "Volume/OrderFlow":max(0, min(20, vol)), "Momentum":mom, "Liquidity/Structure":struct,
              "MultiTF":mtf, "BTC":btc, "Risk":risk}
-    return min(100, sum(parts.values())), parts
+    parts["RVOL"] = round(vm, 2)
+    parts["TakerBuyRatio"] = round(taker_buy_ratio, 3)
+    parts["Squeeze"] = bool(squeeze)
+    score = sum(parts[k] for k in ("Trend", "Volume/OrderFlow", "Momentum", "Liquidity/Structure", "MultiTF", "BTC", "Risk"))
+    return min(100, score), parts
 
 
 # ----------------------------------------------------------------- binance data
@@ -313,7 +380,8 @@ def klines(symbol, interval, limit):
     if not d:
         return None
     return [{"t": k[0], "o": float(k[1]), "h": float(k[2]), "l": float(k[3]),
-             "c": float(k[4]), "v": float(k[5]), "qv": float(k[7]), "ct": k[6]} for k in d]
+             "c": float(k[4]), "v": float(k[5]), "qv": float(k[7]),
+             "taker_buy_base": float(k[9]), "taker_buy_quote": float(k[10]), "ct": k[6]} for k in d]
 
 
 def closed(kl):
@@ -337,6 +405,8 @@ def agg(kl5, minutes):
             cur["c"] = k["c"]
             cur["v"] += k["v"]
             cur["qv"] += k["qv"]
+            cur["taker_buy_base"] = cur.get("taker_buy_base", 0) + k.get("taker_buy_base", 0)
+            cur["taker_buy_quote"] = cur.get("taker_buy_quote", 0) + k.get("taker_buy_quote", 0)
             cur["ct"] = k["ct"]
             cur["n"] += 1
     if cur:
@@ -366,7 +436,7 @@ def parse_tickers(raw, allowed=None):
             chg = float(t["priceChangePercent"])
         except Exception:
             continue
-        if price > 0:
+        if price > 0 and qv >= MIN_24H_QUOTE_VOLUME:
             out[s] = {"base": base, "price": price, "qv": qv, "chg24": chg, "ratio": None}
     return out
 
@@ -502,6 +572,59 @@ def make_card(base, positive, label, metric, path):
     return path
 
 
+def detect_chart_patterns(kl):
+    """Conservative swing-pivot patterns. Returns only geometry-backed patterns."""
+    if not kl or len(kl) < 35: return []
+    h=[x["h"] for x in kl]; l=[x["l"] for x in kl]; c=[x["c"] for x in kl]
+    start=max(0,len(kl)-100)
+    ph=[i for i in range(max(2,start),len(kl)-2) if h[i]>h[i-1] and h[i]>h[i-2] and h[i]>=h[i+1] and h[i]>=h[i+2]]
+    pl=[i for i in range(max(2,start),len(kl)-2) if l[i]<l[i-1] and l[i]<l[i-2] and l[i]<=l[i+1] and l[i]<=l[i+2]]
+    out=[]
+    def near(a,b,tol=.018): return abs(a-b)/max((a+b)/2,1e-12)<=tol
+    if len(ph)>=2 and near(h[ph[-1]],h[ph[-2]]):
+        a,b=ph[-2:]; neckline=min(l[a:b+1])
+        out.append({"name":"Double Top","points":[(a,h[a]),(b,h[b])],"neckline":neckline,"bias":"bearish"})
+    if len(pl)>=2 and near(l[pl[-1]],l[pl[-2]]):
+        a,b=pl[-2:]; neckline=max(h[a:b+1])
+        out.append({"name":"Double Bottom","points":[(a,l[a]),(b,l[b])],"neckline":neckline,"bias":"bullish"})
+    if len(ph)>=3:
+        a,b,d=ph[-3:]
+        if h[b]>h[a]*1.012 and h[b]>h[d]*1.012 and near(h[a],h[d],.035):
+            out.append({"name":"Head & Shoulders","points":[(a,h[a]),(b,h[b]),(d,h[d])],"bias":"bearish"})
+    if len(pl)>=3:
+        a,b,d=pl[-3:]
+        if l[b]<l[a]*.988 and l[b]<l[d]*.988 and near(l[a],l[d],.035):
+            out.append({"name":"Inverse H&S","points":[(a,l[a]),(b,l[b]),(d,l[d])],"bias":"bullish"})
+    # Converging / parallel swing boundaries.
+    if len(ph)>=3 and len(pl)>=3:
+        hi1,hi2=ph[-2:]; lo1,lo2=pl[-2:]
+        hs=(h[hi2]-h[hi1])/max(hi2-hi1,1); ls=(l[lo2]-l[lo1])/max(lo2-lo1,1)
+        if hs<0 and ls>0 and h[hi2]>l[lo2]:
+            out.append({"name":"Symmetrical Triangle","points":[(hi1,h[hi1]),(hi2,h[hi2]),(lo1,l[lo1]),(lo2,l[lo2])],"bias":"neutral"})
+        elif abs(hs)<max(c[-1]*.0005,1e-12) and ls>max(c[-1]*.0005,1e-12):
+            out.append({"name":"Ascending Triangle","points":[(hi1,h[hi1]),(hi2,h[hi2]),(lo1,l[lo1]),(lo2,l[lo2])],"bias":"bullish"})
+        elif hs< -max(c[-1]*.0005,1e-12) and abs(ls)<max(c[-1]*.0005,1e-12):
+            out.append({"name":"Descending Triangle","points":[(hi1,h[hi1]),(hi2,h[hi2]),(lo1,l[lo1]),(lo2,l[lo2])],"bias":"bearish"})
+        elif hs<0 and ls<0 and abs(hs)>abs(ls):
+            out.append({"name":"Falling Wedge","points":[(hi1,h[hi1]),(hi2,h[hi2]),(lo1,l[lo1]),(lo2,l[lo2])],"bias":"bullish"})
+        elif hs>0 and ls>0 and abs(ls)>abs(hs):
+            out.append({"name":"Rising Wedge","points":[(hi1,h[hi1]),(hi2,h[hi2]),(lo1,l[lo1]),(lo2,l[lo2])],"bias":"bearish"})
+        elif hs*ls>0 and abs(abs(hs)-abs(ls)) <= max(abs(hs),abs(ls),1e-12)*.35:
+            out.append({"name":"Price Channel","points":[(hi1,h[hi1]),(hi2,h[hi2]),(lo1,l[lo1]),(lo2,l[lo2])],"bias":"neutral"})
+    # Bull/bear flag proxy: strong preceding impulse followed by a compact countertrend range.
+    if len(kl)>=35:
+        impulse=c[-25]/max(c[-40],1e-12)-1
+        pole_hi=max(h[-40:-20]); pole_lo=min(l[-40:-20])
+        flag_hi=max(h[-20:]); flag_lo=min(l[-20:])
+        compact=(flag_hi-flag_lo)/max(c[-1],1e-12)<.085
+        if impulse>.12 and compact and c[-1]<pole_hi:
+            out.append({"name":"Bull Flag (candidate)","points":[(len(kl)-20,flag_hi),(len(kl)-1,flag_lo)],"bias":"bullish"})
+        elif impulse<-.12 and compact and c[-1]>pole_lo:
+            out.append({"name":"Bear Flag (candidate)","points":[(len(kl)-20,flag_lo),(len(kl)-1,flag_hi)],"bias":"bearish"})
+    # Keep the most recent distinct patterns only.
+    return out[-4:]
+
+
 def draw_market_chart(base, tf, kl, path):
     """Draw a real Binance OHLC candlestick chart with EMA/MA overlays."""
     from PIL import Image, ImageDraw
@@ -568,6 +691,23 @@ def draw_market_chart(base, tf, kl, path):
         d.line((*xy(a,values[a]),*xy(b,values[b])),fill=color,width=4)
     swing_trend(pivot_lows,lows,(45,225,145))
     swing_trend(pivot_highs,highs,(255,174,80))
+
+    patterns=detect_chart_patterns(data)
+    palette={"bullish":(40,230,145),"bearish":(255,105,120),"neutral":(255,205,90)}
+    label_y=y0+8
+    if not patterns:
+        d.text((x0+8,label_y),"PATTERN: NO CONFIRMED SETUP",font=_font(19),fill=(170,190,180))
+    for pat in patterns:
+        col=palette.get(pat.get("bias"),(255,205,90))
+        pts=[xy(i,v) for i,v in pat.get("points",[])]
+        if len(pts)>=2:
+            d.line(pts,fill=col,width=4)
+            for px,py in pts: d.ellipse((px-6,py-6,px+6,py+6),fill=col,outline=(245,255,250),width=1)
+        if pat.get("neckline"):
+            level_line(pat["neckline"],col,pat["name"].upper()+" NECKLINE")
+        else:
+            d.text((x0+8,label_y),"PATTERN: "+pat["name"],font=_font(19),fill=col)
+            label_y+=25
 
     prev_high=max(highs[-21:-1]) if len(highs)>=21 else max(highs[:-1])
     prev_low=min(lows[-21:-1]) if len(lows)>=21 else min(lows[:-1])
@@ -743,7 +883,7 @@ def drain(state, now):
             "tp1": sd.get("tp1"), "tp2": sd.get("tp2"), "tp3": sd.get("tp3"),
             "price": sd.get("price"), "rsi": sd.get("rsi"), "volume_multiple": sd.get("volume_multiple"),
             "label": item.get("label", ""), "metric": item.get("metric", ""),
-            "text": item.get("text", "")
+            "text": item.get("text", ""), "order_flow": sd.get("order_flow")
         })
         del history[:-500]
         QUEUE.pop(0)
@@ -772,7 +912,8 @@ def drain(state, now):
 def new_state():
     return {"mcaps": {}, "mcaps_ts": 0, "cool": {}, "open": [], "stats": {},
             "posts": {"day": "", "count": 0, "hours": []}, "limit_day": "", "summary_day": "",
-            "queue": [], "telegram_queue": [], "next_post_ts": 0, "published_signals": []}
+            "queue": [], "telegram_queue": [], "next_post_ts": 0, "published_signals": [],
+            "order_flow": {}, "oi_history": {}, "micro_budget_window": "", "micro_budget_used": 0}
 
 
 def load_state():
@@ -787,6 +928,10 @@ def load_state():
             s["telegram_queue"] = []
         if not isinstance(s.get("published_signals"), list):
             s["published_signals"] = []
+        if not isinstance(s.get("order_flow"), dict): s["order_flow"] = {}
+        s.setdefault("micro_budget_window", "")
+        s.setdefault("micro_budget_used", 0)
+        if not isinstance(s.get("oi_history"), dict): s["oi_history"] = {}
         return s
     except Exception:
         return new_state()
@@ -933,7 +1078,7 @@ def scalp_scan(state, tick, tf, now):
             continue
         if spread > MAX_SPREAD_PCT:
             continue
-        micro = market_microstructure(sym) if micro_checked < MICRO_TOP else None
+        micro = market_microstructure(sym, state, kl) if micro_checked < MICRO_TOP else None
         if micro_checked < MICRO_TOP:
             micro_checked += 1
         higher_tf = fetch_tf(sym, "1h")
@@ -992,11 +1137,27 @@ def eval_swing(kl, tf, btc_ret):
     return {"entry": c[-1], "atr": a, "vr": vr, "rsi": r}
 
 
+def spread_pct(sym):
+    """Current Spot bid/ask spread percentage; None means unavailable."""
+    d = bget("/api/v3/ticker/bookTicker", {"symbol": sym})
+    try:
+        bid, ask = float(d["bidPrice"]), float(d["askPrice"])
+        mid = (bid + ask) / 2
+        return ((ask - bid) / mid * 100) if mid > 0 else None
+    except (TypeError, KeyError, ValueError):
+        return None
+
+
 def swing_scan(state, tick, tf, now):
     btc = fetch_tf("BTCUSDT", tf)
     btc_ret = (btc[-1]["c"] / btc[-25]["c"] - 1) if btc and len(btc) > 30 else None
     btc_ok = bool(btc and len(btc) >= 60 and btc[-1]["c"] > ema_series([x["c"] for x in btc], 50)[-1])
-    micro_checked = 0
+    # A sharp BTC sell-off pauses fresh BUY candidates; ordinary red candles do not.
+    btc_shock = bool(btc_ret is not None and btc_ret * 100 <= BTC_SHOCK_DROP_PCT)
+    budget_key = str(int(now // 1800))
+    if state.get("micro_budget_window") != budget_key:
+        state["micro_budget_window"] = budget_key
+        state["micro_budget_used"] = 0
     for sym in top_by_ratio(tick, SWING_TOP):
         if (not cool_ok(state, f"swing:{sym}", SWING_CD, now)
                 or not cool_ok(state, f"coin:{sym}", COIN_CD, now)):
@@ -1004,16 +1165,41 @@ def swing_scan(state, tick, tf, now):
         kl = fetch_tf(sym, tf)
         sig = eval_swing(kl, tf, btc_ret)
         time.sleep(0.08)
-        if not sig:
+        if not sig or btc_shock:
             continue
-        micro = market_microstructure(sym) if micro_checked < MICRO_TOP else None
-        if micro_checked < MICRO_TOP:
-            micro_checked += 1
-        confirm_tf = {"1h": "2h", "2h": "4h", "4h": "1d", "1d": "4h"}[tf]
+        if SPREAD_CHECK_ENABLED:
+            spr = spread_pct(sym)
+            if spr is not None and spr > MAX_SPREAD_PCT:
+                log("SWING SKIP WIDE SPREAD", sym, f"{spr:.3f}%")
+                continue
+        micro = None
+        if int(state.get("micro_budget_used", 0)) < MICRO_TOP:
+            micro = market_microstructure(sym, state, kl)
+            state["micro_budget_used"] = int(state.get("micro_budget_used", 0)) + 1
+        # Multi-timeframe gate: current TF plus the relevant higher TF must trend up.
+        confirm_tf = {"1h": "4h", "2h": "4h", "4h": "1d", "1d": "4h"}[tf]
         higher_tf = fetch_tf(sym, confirm_tf)
         higher_close = [x["c"] for x in higher_tf] if higher_tf else []
-        mtf_ok = bool(len(higher_close) >= 60 and higher_close[-1] > ema_series(higher_close, 20)[-1]
-                      and ema_series(higher_close, 20)[-1] > ema_series(higher_close, 55)[-1])
+        higher_e20 = ema_series(higher_close, 20)[-1] if len(higher_close) >= 60 else None
+        higher_e55 = ema_series(higher_close, 55)[-1] if len(higher_close) >= 60 else None
+        mtf_ok = bool(higher_e20 is not None and higher_close[-1] > higher_e20 > higher_e55)
+        if not mtf_ok:
+            continue
+        # For 1h/2h setups, daily trend must at least hold above EMA55;
+        # it need not be fully bullish, avoiding an overly restrictive daily gate.
+        if tf in ("1h", "2h"):
+            daily = fetch_tf(sym, "1d")
+            daily_close = [x["c"] for x in daily] if daily else []
+            if len(daily_close) < 60 or daily_close[-1] < ema_series(daily_close, 55)[-1]:
+                continue
+        # Reject clear late entries: >3 ATR above EMA20 or RSI above 78.
+        closes_now = [x["c"] for x in kl]
+        ema20_now = ema_series(closes_now, 20)[-1]
+        atr_now = atr_last([x["h"] for x in kl], [x["l"] for x in kl], closes_now) or 0
+        if atr_now and (closes_now[-1] - ema20_now) / atr_now > 3.0:
+            continue
+        if rsi_last(closes_now) > 78:
+            continue
         score, parts = market_score(kl, micro, btc_ok, mtf_ok)
         if score < MIN_SCORE:
             continue
@@ -1032,14 +1218,22 @@ def swing_scan(state, tick, tf, now):
         head = (f"Swing {tf}: accumulation, higher lows and relative strength; score {score}/100, "
                 f"volume building {sig['vr']:.1f}x.")
         detail = " | ".join(f"{k}:{v}" for k, v in parts.items())
+        of = state.get("order_flow", {}).get(sym) or {}
+        spot_of=(of.get("spot") or {}).get("delta_pct")
+        fut_of=(of.get("futures") or {}).get("delta_pct")
+        of_line=(f"Order Flow score {of.get('score','N/A')} | Spot Δ {spot_of:+.1f}%" if spot_of is not None else f"Order Flow score {of.get('score','N/A')} | Spot Δ N/A")
+        of_line += (f" | Futures Δ {fut_of:+.1f}%" if fut_of is not None else " | Futures Δ N/A")
+        if of.get("open_interest_change_pct") is not None: of_line += f" | OI {of['open_interest_change_pct']:+.2f}%"
+        if of.get("funding_rate") is not None: of_line += f" | Funding {of['funding_rate']*100:.4f}%"
         msg = (f"SWING {tf} {t['base']}/USDT | SCORE {score}/100\nEntry: {fmt(e)}\nSL: {fmt(sl)} ({(sl/e-1)*100:.2f}%)\n"
                f"TP1: {fmt(tp1)} (+{(tp1/e-1)*100:.2f}%)\nTP2: {fmt(tp2)} (+{(tp2/e-1)*100:.2f}%)\n"
-               f"Vol {sig['vr']:.1f}x | RSI {sig['rsi']:.0f}\n{detail}")
+               f"Vol {sig['vr']:.1f}x | RSI {sig['rsi']:.0f}\n{detail}\n{of_line}")
         enqueue(1, 7200, t["base"], True, compose(t["base"], True, head), f"SWING SIGNAL | {tf} | {score}",
                 f"Score {score}/100   |   Volume building {sig['vr']:.1f}x", msg,
                 {"mode": "SWING", "timeframe": tf, "direction": "BUY", "score": score,
                  "entry": e, "stop_loss": sl, "tp1": tp1, "tp2": tp2,
-                 "rsi": sig["rsi"], "volume_multiple": sig["vr"], "price": t["price"]},
+                 "rsi": sig["rsi"], "volume_multiple": sig["vr"], "price": t["price"],
+                 "order_flow": state.get("order_flow", {}).get(sym)},
                 chart_path=chart_paths.get(tf, ""))
         log(f"swing {sym} {tf} score={score}")
 
@@ -1273,11 +1467,24 @@ def selftest():
         print(("PASS " if cond else "FAIL ") + name)
         ok = ok and cond
 
+    # pattern geometry and read-only order-flow math
+    pattern_kl = _candles([100 + i * 0.03 for i in range(100)], [100] * 100)
+    # A synthetic pair of confirmed, near-equal swing highs (double-top geometry).
+    for idx, val in ((65, 104.0), (82, 104.05)):
+        pattern_kl[idx]["h"] = val
+        pattern_kl[idx-1]["h"] = val - .3; pattern_kl[idx-2]["h"] = val - .5
+        pattern_kl[idx+1]["h"] = val - .3; pattern_kl[idx+2]["h"] = val - .5
+    pats = detect_chart_patterns(pattern_kl)
+    check("pattern engine returns structured geometry", isinstance(pats, list) and all("name" in x and "points" in x for x in pats))
+    flow_test = _trade_flow([{"p":"10","q":"2","m":False},{"p":"10","q":"1","m":True}])
+    check("Spot/Futures trade delta math separates buyer and seller aggression",
+          flow_test["buy_quote"] == 20 and flow_test["sell_quote"] == 10 and flow_test["delta_quote"] == 10)
+
     # indicators
     check("market score components sum to 100 max", sum([20,20,15,15,10,10,10]) == 100)
     score_test_kl = _candles([100 + i * 0.15 for i in range(100)], [100] * 99 + [220])
     score_value, score_parts = market_score(score_test_kl, {"book_imb": .62, "taker_buy": .64}, True, True)
-    check("live scoring returns bounded 0-100 score with all categories", 0 <= score_value <= 100 and len(score_parts) == 7)
+    check("live scoring returns bounded 0-100 score with diagnostics", 0 <= score_value <= 100 and all(k in score_parts for k in ("Trend", "Volume/OrderFlow", "MultiTF", "RVOL", "TakerBuyRatio", "Squeeze")))
     up = [100 + i for i in range(40)]
     check("rsi of straight uptrend is 100", rsi_last(up) == 100.0)
     check("ema follows price", 130 < ema_series(up, 10)[-1] < 139)

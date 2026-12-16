@@ -171,16 +171,10 @@ def analyze(row):
     extended = change > 25
 
     # Futures data: read-only context
-    funding = get(
-        FUT + "/fapi/v1/premiumIndex",
-        {"symbol": sym}
-    )
-
-    oi = get(
-        FUT + "/fapi/v1/openInterest",
-        {"symbol": sym}
-    )
-
+    # Futures API temporarily unavailable
+# Keep fields for future integration.
+funding = None
+oi = None
     buy = (
         score >= 75
         and liquid

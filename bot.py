@@ -9,14 +9,14 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 
 # =========================================================
-# GEM EYE — Binance Spot Discovery & Analysis
+# GEM EYE — Binance Spot Discovery, Technical Analysis & Publishing
 # Spot market only. Futures data is not used for execution.
 # =========================================================
 
 BASE = "https://data-api.binance.vision"
 FUT = "https://fapi.binance.com"  # read-only context only; BUY remains disabled
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "GEM-EYE/4.0"})
+SESSION.headers.update({"User-Agent": "GEM-EYE/5.0"})
 
 STATE = Path("data/state.json")
 OUT = Path("docs/signals.json")
@@ -25,6 +25,7 @@ CHARTS = Path("docs/charts")
 MIN_SCORE = int(os.getenv("MIN_SCORE", "55"))
 MAX_PER_SCAN = min(30, int(os.getenv("SQUARE_MAX_PER_SCAN", "30")))
 MAX_PER_DAY = min(99, int(os.getenv("SQUARE_MAX_PER_DAY", "99")))
+POST_COOLDOWN_SECONDS = max(60, int(os.getenv("POST_COOLDOWN_SECONDS", "300")))
 BUY_ENABLED = os.getenv("BUY_CONFIRMATION_ENABLED", "false").lower() == "true"
 
 # Exact tokenized-stock / BSTOCK symbols supplied by the user.
@@ -117,7 +118,7 @@ def save_state(data):
     }, indent=2))
 
 
-def klines(symbol, interval, limit=100):
+def klines(symbol, interval, limit=160):
     return api(BASE + "/api/v3/klines", {
         "symbol": symbol, "interval": interval, "limit": limit
     }) or []
@@ -178,7 +179,7 @@ def analyze(row):
     # Evaluate every timeframe independently. Any ONE can pass.
     for timeframe in ("1h", "2h", "4h", "1d"):
         candles = klines(symbol, timeframe)
-        if len(candles) < 55:
+        if len(candles) < 110:
             continue
 
         opens = [float(x[1]) for x in candles]
@@ -224,9 +225,9 @@ def analyze(row):
             "position20": round(position, 3),
             "pass": bool(tf_pass), "score": tf_score,
             "pattern": pattern,
-            "opens": opens[-100:], "highs": highs[-100:],
-            "lows": lows[-100:], "closes": closes[-100:],
-            "volumes": volumes[-100:]
+            "opens": opens[-150:], "highs": highs[-150:],
+            "lows": lows[-150:], "closes": closes[-150:],
+            "volumes": volumes[-150:]
         }
 
     if not timeframe_data:
@@ -274,6 +275,7 @@ def analyze(row):
             "ema20": ema(chart["closes"], 20),
             "ema55": ema(chart["closes"], 55),
             "ma50": sma(chart["closes"], 50),
+            "ma100": sma(chart["closes"], 100),
             "high20": chart["high20"], "low20": chart["low20"]
         },
         "updated": datetime.now(timezone.utc).isoformat()
@@ -348,30 +350,45 @@ def make_chart(signal, filename, style_index=0):
 
     data = signal.get("chart_data") or {}
     opens, highs, lows, closes, volumes = (data.get(k, []) for k in ("opens", "highs", "lows", "closes", "volumes"))
-    valid = len(closes) >= 55 and all(len(a) == len(closes) for a in (opens, highs, lows, volumes))
+    import math
+    valid = (
+        len(closes) >= 110
+        and all(len(a) == len(closes) for a in (opens, highs, lows, volumes))
+        and all(all(math.isfinite(float(v)) and float(v) > 0 for v in arr)
+                for arr in (opens, highs, lows, closes))
+        and all(float(lows[i]) <= min(float(opens[i]), float(closes[i]))
+                <= max(float(opens[i]), float(closes[i])) <= float(highs[i])
+                for i in range(len(closes)))
+    )
 
     if not valid:
-        # Attractive poster-style visual, explicitly not represented as market data.
-        cx, cy = 600, 500
-        for radius in (260, 220, 180, 140):
-            draw.ellipse((cx-radius, cy-radius, cx+radius, cy+radius), outline=(22, 66, 65), width=3)
-        draw.ellipse((cx-115, cy-115, cx+115, cy+115), fill=(10, 43, 42), outline=up_color, width=5)
-        draw.ellipse((cx-82, cy-82, cx+82, cy+82), outline=accent, width=3)
-        draw.text((cx-58, cy-38), "GE", font=title_font, fill=(235, 250, 245))
-        # Decorative non-data market energy bars.
-        for i, h in enumerate((90, 145, 115, 205, 165, 245, 190, 280, 225)):
-            x = 180 + i * 105
-            draw.rounded_rectangle((x, 710-h, x+35, 710), radius=8,
-                                   fill=up_color if i % 2 == 0 else accent)
-        draw.text((65, 330), "MARKET VISUAL", font=title_font, fill=(235, 245, 240))
-        draw.text((67, 390), "CHART DATA UNAVAILABLE", font=sub_font, fill=down_color)
-        draw.text((67, 435), "No fabricated candles or technical levels", font=text_font, fill=(160, 190, 180))
-        draw.text((55, 825), "Research only • Visual artwork, not a technical chart • GEM EYE", font=tiny_font, fill=(125, 155, 150))
-        image.save(filename, quality=95)
+        # Premium non-technical artwork only. No chart-like bars or invented market data.
+        cx, cy = 850, 475
+        for radius, shade in ((300, (17, 48, 48)), (245, (20, 67, 61)),
+                              (185, (25, 91, 76)), (125, (33, 118, 91))):
+            draw.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
+                         outline=shade, width=5)
+        draw.ellipse((cx-112, cy-112, cx+112, cy+112),
+                     fill=(8, 37, 35), outline=up_color, width=8)
+        draw.ellipse((cx-82, cy-82, cx+82, cy+82),
+                     outline=accent, width=4)
+        draw.text((cx-60, cy-42), "GE", font=title_font, fill=(240, 255, 249))
+        for angle in range(0, 360, 45):
+            rad = math.radians(angle)
+            px = cx + int(275 * math.cos(rad))
+            py = cy + int(275 * math.sin(rad))
+            draw.ellipse((px-9, py-9, px+9, py+9), fill=accent)
+        draw.text((58, 330), signal.get("symbol", "CRYPTO").replace("USDT", ""),
+                  font=title_font, fill=(240, 250, 246))
+        draw.text((62, 395), "GEM EYE MARKET WATCH", font=sub_font, fill=up_color)
+        draw.text((62, 455), status, font=sub_font, fill=(245, 248, 245))
+        draw.text((62, 510), "Spot market research", font=text_font, fill=(165, 195, 185))
+        draw.text((55, 825), "GEM EYE • Research only", font=tiny_font, fill=(125, 155, 150))
+        image.save(filename, format="PNG")
         return
 
     # Use a recent, readable window. Values are computed from real Binance OHLCV.
-    opens, highs, lows, closes, volumes = [a[-80:] for a in (opens, highs, lows, closes, volumes)]
+    opens, highs, lows, closes, volumes = [a[-120:] for a in (opens, highs, lows, closes, volumes)]
     n = len(closes)
     left, right = 80, 1120
     price_top, price_bottom = 270, 555
@@ -469,6 +486,14 @@ def make_chart(signal, filename, style_index=0):
             y=mid-(v/mmax)*(macd_bottom-macd_top)*0.46
             color=up_color if v>=0 else down_color
             draw.rectangle((xcoord(i)-candle_w/2,min(mid,y),xcoord(i)+candle_w/2,max(mid,y)+1),fill=color)
+        line_scale = max(max(abs(v) for v in mline), max(abs(v) for v in msig), 1e-12)
+        macd_pts = [(xcoord(i), mid-(v/line_scale)*(macd_bottom-macd_top)*0.40)
+                    for i,v in enumerate(mline)]
+        sig_pts = [(xcoord(i), mid-(v/line_scale)*(macd_bottom-macd_top)*0.40)
+                   for i,v in enumerate(msig)]
+        if len(macd_pts) > 1:
+            draw.line(macd_pts, fill=(90, 205, 255), width=2)
+            draw.line(sig_pts, fill=(255, 205, 95), width=2)
 
     draw.text((55, 238), "PRICE • EMA 10/20/55 • MA 50/100 • FIBONACCI", font=tiny_font, fill=(165,190,182))
     draw.text((55, 558), "VOLUME", font=tiny_font, fill=(165,190,182))
@@ -640,6 +665,7 @@ def main():
         0, min(MAX_PER_SCAN, MAX_PER_DAY - int(state.get("square_count", 0)))
     )
     posted = 0
+    last_post_epoch = float(state.get("last_post_epoch", 0) or 0)
     for signal in candidates:
         if posted >= remaining:
             break
@@ -649,10 +675,17 @@ def main():
         if state["square_sent"].get(key) == today:
             continue
         try:
+            now_epoch = time.time()
+            if last_post_epoch and now_epoch - last_post_epoch < POST_COOLDOWN_SECONDS:
+                wait_for = POST_COOLDOWN_SECONDS - (now_epoch - last_post_epoch)
+                print(f"Post cooldown: waiting {int(wait_for)} seconds")
+                time.sleep(wait_for)
             if publish_one(signal, posted):
                 state["square_sent"][key] = today
                 state["square_count"] += 1
                 posted += 1
+                last_post_epoch = time.time()
+                state["last_post_epoch"] = last_post_epoch
                 print("Published", signal["symbol"], signal["status"])
         except Exception as exc:
             print("Post error", key, str(exc)[:180])

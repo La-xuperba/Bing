@@ -1,287 +1,680 @@
-import os, json, time, subprocess, hashlib
+import os
+import json
+import time
+import subprocess
 from pathlib import Path
 from datetime import datetime, timezone
+
 import requests
 from PIL import Image, ImageDraw, ImageFont
 
+# =========================================================
+# GEM EYE — Binance Spot Discovery & Analysis
+# Spot market only. Futures data is not used for execution.
+# =========================================================
+
 BASE = "https://data-api.binance.vision"
-FUT = "https://fapi.binance.com"
-S = requests.Session()
-S.headers.update({"User-Agent": "GEM-EYE/3.0"})
+FUT = "https://fapi.binance.com"  # read-only context only; BUY remains disabled
+SESSION = requests.Session()
+SESSION.headers.update({"User-Agent": "GEM-EYE/4.0"})
+
 STATE = Path("data/state.json")
 OUT = Path("docs/signals.json")
 CHARTS = Path("docs/charts")
+
 MIN_SCORE = int(os.getenv("MIN_SCORE", "55"))
 MAX_PER_SCAN = min(30, int(os.getenv("SQUARE_MAX_PER_SCAN", "30")))
 MAX_PER_DAY = min(99, int(os.getenv("SQUARE_MAX_PER_DAY", "99")))
 BUY_ENABLED = os.getenv("BUY_CONFIRMATION_ENABLED", "false").lower() == "true"
 
+# Exact tokenized-stock / BSTOCK symbols supplied by the user.
+BSTOCK_BLOCKLIST = {
+    "AAOIB", "AAPLB", "ADBEB", "AGPUB", "ALABB", "AMATB", "AMCB",
+    "AMDB", "AMZNB", "ANTB", "ARMB", "ARTYB", "ASMLB", "ASTSB",
+    "AVGOB", "AXTIB", "BABAB", "BBB", "BEB", "BMNRB", "BNCB",
+    "BOTB", "BRKBB", "BYDB", "CBRSB", "COHRB", "COINB", "COSTB",
+    "CRCLB", "CRDOB", "CRMB", "CRWDB", "CRWVB", "CYPHB", "DELLB",
+    "DJTB", "DRAMB", "EWYB", "FLNCB", "FWDIB", "GLWB", "GMEB",
+    "GOOGLB", "GPROB", "GSB", "HIMSB", "HOODB", "HPEB", "IBITB",
+    "IBMB", "IGVB", "INTCB", "INTWB", "IRENB", "JPMB", "KORUB",
+    "KSTRB", "LITEB", "LLYB", "MDBB", "METAB", "MRNAB", "MRVLB",
+    "MSFTB", "MSTRB", "MUB", "MUUB", "MVLLB", "NBISB", "NFLXB",
+    "NOKB", "NVDAB", "ORCLB", "PDDB", "PENGB", "PLTRB", "PYPLB",
+    "QCOMB", "QNTB", "QQQB", "RDDTB", "RKLBB", "SECZB", "SHAZB",
+    "SKHYB", "SKUUB", "SMCIB", "SMHB", "SNDKB", "SNXXB", "SOXLB",
+    "SOXSB", "SPCXB", "SPYB", "SQQQB", "STXB", "TENCENTB", "TMFB",
+    "TQQQB", "TSLAB", "TSMB", "TTWOB", "USARB", "USDEB", "UVXYB",
+    "VSTB", "WDCB", "WENB", "XIAOMIB", "ZMB"
+}
+
+# Stablecoin bases. This is an exclusion set, not a ticker-suffix rule.
+STABLECOINS = {
+    "USDT", "USDC", "BUSD", "FDUSD", "TUSD", "DAI", "USDE",
+    "USDS", "USDP", "USDD", "PYUSD", "USTC", "FRAX", "USDX",
+    "EURC", "EURI", "AEUR", "USDS", "GUSD", "LUSD", "SUSD",
+    "USDX", "USD1", "RLUSD", "USDY", "USDTB"
+}
+QUOTE_ASSETS = ("USDT", "USDC", "FDUSD", "BUSD", "TUSD", "BTC", "ETH", "BNB")
+
+
 def api(url, params=None):
-    for attempt in range(3):
+    for attempt in range(4):
         try:
-            r = S.get(url, params=params, timeout=18)
-            if r.status_code in (418, 429):
+            response = SESSION.get(url, params=params, timeout=20)
+            if response.status_code in (418, 429):
                 time.sleep(2 + attempt * 3)
                 continue
-            r.raise_for_status()
-            return r.json()
-        except Exception as e:
-            if attempt == 2:
-                print("API ERROR", url, str(e)[:180])
+            response.raise_for_status()
+            return response.json()
+        except Exception as exc:
+            if attempt == 3:
+                print("API ERROR:", url, str(exc)[:180])
                 return None
             time.sleep(1 + attempt)
+    return None
+
+
+def get_base_asset(symbol):
+    symbol = str(symbol).upper().strip()
+    for quote in sorted(QUOTE_ASSETS, key=len, reverse=True):
+        if symbol.endswith(quote):
+            return symbol[:-len(quote)]
+    return symbol
+
+
+def is_excluded_coin(symbol):
+    base = get_base_asset(symbol)
+    return base in BSTOCK_BLOCKLIST or base in STABLECOINS
+
+
+def filter_eligible_coins(rows):
+    return [row for row in rows if not is_excluded_coin(row.get("symbol", ""))]
+
 
 def load_state():
     try:
-        d = json.loads(STATE.read_text())
+        data = json.loads(STATE.read_text())
     except Exception:
-        d = {}
-    for k, v in {"watchlist": {}, "signals": [], "square_day": "", "square_count": 0, "square_sent": {}}.items():
-        if not isinstance(d.get(k), type(v)):
-            d[k] = v
-    return d
+        data = {}
+    defaults = {
+        "watchlist": {}, "signals": [], "square_day": "",
+        "square_count": 0, "square_sent": {}
+    }
+    for key, value in defaults.items():
+        if not isinstance(data.get(key), type(value)):
+            data[key] = value
+    return data
 
-def save_state(d):
+
+def save_state(data):
     STATE.parent.mkdir(parents=True, exist_ok=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(d, indent=2))
+    STATE.write_text(json.dumps(data, indent=2))
     OUT.write_text(json.dumps({
-        "updated": d.get("last_run"),
-        "watchlist": list(d["watchlist"].values()),
-        "signals": d["signals"][-500:]
+        "updated": data.get("last_run"),
+        "watchlist": list(data["watchlist"].values()),
+        "signals": data["signals"][-500:]
     }, indent=2))
 
-def klines(symbol, interval, limit=80):
-    return api(BASE + "/api/v3/klines", {"symbol": symbol, "interval": interval, "limit": limit}) or []
 
-def sma(a, n):
-    return sum(a[-n:]) / n if len(a) >= n else 0
+def klines(symbol, interval, limit=100):
+    return api(BASE + "/api/v3/klines", {
+        "symbol": symbol, "interval": interval, "limit": limit
+    }) or []
+
+
+def sma(values, period):
+    return sum(values[-period:]) / period if len(values) >= period else 0.0
+
+
+def ema(values, period):
+    if len(values) < period:
+        return 0.0
+    multiplier = 2 / (period + 1)
+    result = sum(values[:period]) / period
+    for value in values[period:]:
+        result = (value - result) * multiplier + result
+    return result
+
+
+def rsi(values, period=14):
+    if len(values) <= period:
+        return 50.0
+    gains, losses = [], []
+    for old, new in zip(values[-period-1:-1], values[-period:]):
+        delta = new - old
+        gains.append(max(delta, 0))
+        losses.append(max(-delta, 0))
+    avg_gain = sum(gains) / period
+    avg_loss = sum(losses) / period
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return 100 - (100 / (1 + rs))
+
+
+def detect_pattern(highs, lows, closes):
+    if len(closes) < 25:
+        return "Pattern unavailable"
+    recent_highs = highs[-20:]
+    recent_lows = lows[-20:]
+    h1, h2 = max(recent_highs[:10]), max(recent_highs[10:])
+    l1, l2 = min(recent_lows[:10]), min(recent_lows[10:])
+    if abs(h1 - h2) / max(h1, h2, 1e-12) < 0.012 and l2 > l1 * 1.015:
+        return "Ascending triangle candidate"
+    if h2 < h1 * 0.99 and l2 > l1 * 1.01:
+        return "Consolidation / possible bull flag"
+    if closes[-1] > max(highs[-21:-1]):
+        return "20-candle resistance breakout"
+    return "No clear confirmed pattern"
+
 
 def analyze(row):
-    sym = row["symbol"]
-    candles = {}
-    for tf in ("1h", "2h", "4h", "1d"):
-        k = klines(sym, tf)
-        if len(k) >= 55:
-            closes = [float(x[4]) for x in k]
-            highs = [float(x[2]) for x in k]
-            lows = [float(x[3]) for x in k]
-            vols = [float(x[5]) for x in k]
-            avg_vol = sum(vols[-21:-1]) / 20 or 1
-            candles[tf] = {
-                "close": closes[-1], "ema20": sma(closes, 20), "ma50": sma(closes, 50),
-                "volx": vols[-1] / avg_vol, "high20": max(highs[-20:]),
-                "low20": min(lows[-20:]), "closes": closes[-60:]
-            }
-    if "1h" not in candles:
+    symbol = row["symbol"]
+    change = float(row["priceChangePercent"])
+    quote_volume = float(row["quoteVolume"])
+    timeframe_data = {}
+
+    # Evaluate every timeframe independently. Any ONE can pass.
+    for timeframe in ("1h", "2h", "4h", "1d"):
+        candles = klines(symbol, timeframe)
+        if len(candles) < 55:
+            continue
+
+        opens = [float(x[1]) for x in candles]
+        highs = [float(x[2]) for x in candles]
+        lows = [float(x[3]) for x in candles]
+        closes = [float(x[4]) for x in candles]
+        volumes = [float(x[5]) for x in candles]
+
+        avg_volume = sum(volumes[-21:-1]) / 20 or 1
+        volume_ratio = volumes[-1] / avg_volume
+        high20 = max(highs[-20:])
+        low20 = min(lows[-20:])
+        position = (closes[-1] - low20) / max(high20 - low20, 1e-12)
+        ema20 = ema(closes, 20)
+        ema10 = ema(closes, 10)
+        ema55 = ema(closes, 55)
+        ma50 = sma(closes, 50)
+        rsi_value = rsi(closes)
+        pattern = detect_pattern(highs, lows, closes)
+
+        tf_pass = (
+            volume_ratio >= 1.25
+            and closes[-1] > ema20
+            and position >= 0.52
+            and change <= 20
+        )
+        tf_score = min(100, round(
+            min(25, max(0, (volume_ratio - 1) * 10))
+            + (15 if closes[-1] > ema20 else 0)
+            + (10 if ema10 > ema20 else 0)
+            + (10 if ema20 > ema55 else 0)
+            + (10 if position >= 0.65 else 5 if position >= 0.52 else 0)
+            + (10 if 45 <= rsi_value <= 68 else 0)
+            + (10 if -8 <= change <= 12 else 0)
+            + (10 if quote_volume >= 1_000_000 else 5 if quote_volume >= 250_000 else 0)
+        ))
+        timeframe_data[timeframe] = {
+            "close": closes[-1], "open": opens[-1],
+            "ema10": ema10, "ema20": ema20, "ema55": ema55,
+            "ma50": ma50, "rsi": round(rsi_value, 2),
+            "volume_ratio": round(volume_ratio, 2),
+            "high20": high20, "low20": low20,
+            "position20": round(position, 3),
+            "pass": bool(tf_pass), "score": tf_score,
+            "pattern": pattern,
+            "opens": opens[-100:], "highs": highs[-100:],
+            "lows": lows[-100:], "closes": closes[-100:],
+            "volumes": volumes[-100:]
+        }
+
+    if not timeframe_data:
         return None
-    m = candles["1h"]
-    chg = float(row["priceChangePercent"])
-    qv = float(row["quoteVolume"])
-    score = min(100, round(
-        min(22, max(0, (m["volx"] - 1) * 8)) +
-        (15 if m["close"] > m["ema20"] else 0) +
-        (12 if m["ema20"] > m["ma50"] else 0) +
-        (10 if -3 <= chg <= 12 else 0) +
-        (8 if m["close"] >= m["low20"] + (m["high20"]-m["low20"])*0.65 else 0) +
-        (8 if len(candles) == 4 else 0) +
-        (10 if qv >= 1_000_000 else 5 if qv >= 250_000 else 0)
-    ))
-    # Do not call a setup BUY without live Spot order-book + Futures confirmation.
-    sell_pressure = m["close"] < m["ema20"] and chg < 0
-    extended = chg > 25
+
+    passing = [tf for tf, item in timeframe_data.items() if item["pass"]]
+    best_tf = max(timeframe_data, key=lambda tf: timeframe_data[tf]["score"])
+    best = timeframe_data[best_tf]
+    score = best["score"]
+
+    # Global safety gates apply regardless of timeframe pass.
+    sell_pressure = all(
+        item["close"] < item["ema20"] for item in timeframe_data.values()
+    ) and change < 0
+    extended = change > 20
     status = "WATCHLIST"
-    if score >= MIN_SCORE and not extended and not sell_pressure:
+    if passing and score >= MIN_SCORE and not extended and not sell_pressure:
         status = "PRE-PUMP"
-    buy_ok = False
-    if BUY_ENABLED and status == "PRE-PUMP":
-        try:
-            depth = api("https://api.binance.com/api/v3/depth", {"symbol": sym, "limit": 20})
-            funding = api(FUT + "/fapi/v1/premiumIndex", {"symbol": sym})
-            oi = api(FUT + "/fapi/v1/openInterest", {"symbol": sym})
-            bids = sum(float(x[0])*float(x[1]) for x in depth["bids"])
-            asks = sum(float(x[0])*float(x[1]) for x in depth["asks"])
-            ratio = bids / max(asks, 1)
-            fr = abs(float(funding["lastFundingRate"]))
-            buy_ok = ratio >= 1.25 and fr <= 0.001 and bool(oi.get("openInterest"))
-        except Exception as e:
-            print("BUY gate unavailable", sym, str(e)[:100])
-        if buy_ok:
-            status = "BUY CONFIRMATION"
+
+    # BUY confirmation is deliberately disabled by default.
+    # Do not enable until robust live Spot order-flow validation is implemented.
+    if BUY_ENABLED:
+        print("BUY confirmation requested but remains safety-disabled:", symbol)
+
+    chart_tf = best_tf
+    chart = timeframe_data[chart_tf]
     return {
-        "symbol": sym, "status": status, "score": score, "price": m["close"],
-        "change_24h_pct": chg, "quote_volume_24h": qv, "volume_ratio_1h": round(m["volx"], 2),
-        "sell_pressure": sell_pressure, "extended": extended, "timeframes": {
-            t: {k:v for k,v in x.items() if k != "closes"} for t,x in candles.items()
+        "symbol": symbol, "status": status, "score": score,
+        "best_timeframe": best_tf, "passing_timeframes": passing,
+        "price": chart["close"], "change_24h_pct": change,
+        "quote_volume_24h": quote_volume,
+        "volume_ratio_1h": chart["volume_ratio"],
+        "sell_pressure": sell_pressure, "extended": extended,
+        "pattern": chart["pattern"], "rsi": chart["rsi"],
+        "timeframes": {
+            tf: {k: v for k, v in item.items()
+                 if k not in ("opens", "highs", "lows", "closes", "volumes")}
+            for tf, item in timeframe_data.items()
         },
-        "chart_closes": m["closes"], "updated": datetime.now(timezone.utc).isoformat()
+        "chart_data": {
+            "timeframe": chart_tf, "opens": chart["opens"],
+            "highs": chart["highs"], "lows": chart["lows"],
+            "closes": chart["closes"], "volumes": chart["volumes"],
+            "ema10": ema(chart["closes"], 10),
+            "ema20": ema(chart["closes"], 20),
+            "ema55": ema(chart["closes"], 55),
+            "ma50": sma(chart["closes"], 50),
+            "high20": chart["high20"], "low20": chart["low20"]
+        },
+        "updated": datetime.now(timezone.utc).isoformat()
     }
 
-def make_chart(signal, filename, style_index):
-    CHARTS.mkdir(parents=True, exist_ok=True)
-    w, h = 1200, 675
-    im = Image.new("RGB", (w,h), (7, 13, 15))
-    d = ImageDraw.Draw(im)
+
+def load_fonts():
+    paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    ]
     try:
-        font_big = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 54)
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 25)
-        small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 19)
-    except:
-        font_big = font = small = ImageFont.load_default()
-    accents = [(38,220,150),(72,180,255),(190,130,255),(255,190,70)]
-    accent = accents[style_index % len(accents)]
-    d.text((55,35), "GEM EYE", font=font, fill=(180,210,200))
-    d.text((55,82), signal["status"], font=font_big, fill=accent)
-    d.text((58,155), "$" + signal["symbol"], font=font, fill=(245,250,248))
-    d.text((58,198), "Score " + str(signal["score"]) + "/100", font=font, fill=(180,205,195))
-    d.text((58,245), "24h " + str(round(signal["change_24h_pct"],2)) + "%  |  Volume " + str(signal["volume_ratio_1h"]) + "x", font=small, fill=(175,195,190))
-    vals = signal.get("chart_closes") or []
-    if len(vals) > 2:
-        left, top, right, bottom = 60, 330, 1140, 590
-        lo, hi = min(vals), max(vals)
-        span = max(hi-lo, 1e-12)
-        pts = [(left+i*(right-left)/(len(vals)-1), bottom-(v-lo)/span*(bottom-top)) for i,v in enumerate(vals)]
-        for j in range(5):
-            y = top+j*(bottom-top)/4
-            d.line((left,y,right,y), fill=(31,53,52), width=1)
-        d.line(pts, fill=accent, width=5)
-        d.text((60,610), "1H PRICE STRUCTURE  |  Spot market data", font=small, fill=(130,160,150))
-    d.text((60,640), "Research only • Not financial advice • GEM EYE", font=small, fill=(105,130,125))
-    im.save(filename, quality=92)
+        return (
+            ImageFont.truetype(paths[1], 43),
+            ImageFont.truetype(paths[1], 25),
+            ImageFont.truetype(paths[0], 18),
+            ImageFont.truetype(paths[0], 15)
+        )
+    except Exception:
+        default = ImageFont.load_default()
+        return default, default, default, default
+
+
+def macd_series(values, fast=12, slow=26, signal_period=9):
+    def series_ema(data, period):
+        if not data:
+            return []
+        alpha = 2 / (period + 1)
+        out = [float(data[0])]
+        for value in data[1:]:
+            out.append(float(value) * alpha + out[-1] * (1 - alpha))
+        return out
+    if len(values) < slow + signal_period:
+        return [], [], []
+    fast_line = series_ema(values, fast)
+    slow_line = series_ema(values, slow)
+    line = [a - b for a, b in zip(fast_line, slow_line)]
+    sig = series_ema(line, signal_period)
+    hist = [a - b for a, b in zip(line, sig)]
+    return line, sig, hist
+
+
+def make_chart(signal, filename, style_index=0):
+    """Render evidence-based technical chart, or a clearly-labelled artwork fallback."""
+    CHARTS.mkdir(parents=True, exist_ok=True)
+    width, height = 1200, 900
+    palettes = [
+        ((37, 225, 157), (255, 105, 125), (70, 160, 255)),
+        ((255, 190, 65), (255, 105, 125), (185, 125, 255)),
+        ((65, 220, 235), (255, 130, 90), (130, 235, 125)),
+        ((160, 235, 85), (245, 105, 165), (255, 175, 65)),
+        ((95, 175, 255), (255, 125, 95), (210, 170, 255)),
+    ]
+    up_color, down_color, accent = palettes[style_index % len(palettes)]
+    image = Image.new("RGB", (width, height), (7, 13, 19))
+    draw = ImageDraw.Draw(image)
+    title_font, sub_font, text_font, tiny_font = load_fonts()
+    # Subtle diagonal/technical background texture.
+    for x in range(-900, width, 90):
+        draw.line((x, 0, x + 900, 900), fill=(12, 25, 31), width=1)
+    draw.rounded_rectangle((24, 20, 1176, 875), radius=28, outline=(34, 65, 66), width=2)
+    status = signal.get("status", "WATCHLIST")
+    draw.text((55, 38), "GEM EYE  /  SPOT MARKET INTELLIGENCE", font=text_font, fill=(155, 190, 182))
+    draw.text((55, 72), status, font=title_font, fill=up_color)
+    draw.text((58, 130), signal.get("symbol", "UNKNOWN"), font=sub_font, fill=(245, 249, 247))
+    draw.text((58, 169),
+              f"Score {signal.get('score', 0)}/100   |   TF {signal.get('best_timeframe', '—')}   |   24h {signal.get('change_24h_pct', 0):.2f}%",
+              font=text_font, fill=(185, 207, 200))
+    draw.text((58, 202),
+              f"Pattern: {signal.get('pattern', 'Not available')}   |   RSI: {signal.get('rsi', '—')}",
+              font=tiny_font, fill=(155, 185, 177))
+
+    data = signal.get("chart_data") or {}
+    opens, highs, lows, closes, volumes = (data.get(k, []) for k in ("opens", "highs", "lows", "closes", "volumes"))
+    valid = len(closes) >= 55 and all(len(a) == len(closes) for a in (opens, highs, lows, volumes))
+
+    if not valid:
+        # Attractive poster-style visual, explicitly not represented as market data.
+        cx, cy = 600, 500
+        for radius in (260, 220, 180, 140):
+            draw.ellipse((cx-radius, cy-radius, cx+radius, cy+radius), outline=(22, 66, 65), width=3)
+        draw.ellipse((cx-115, cy-115, cx+115, cy+115), fill=(10, 43, 42), outline=up_color, width=5)
+        draw.ellipse((cx-82, cy-82, cx+82, cy+82), outline=accent, width=3)
+        draw.text((cx-58, cy-38), "GE", font=title_font, fill=(235, 250, 245))
+        # Decorative non-data market energy bars.
+        for i, h in enumerate((90, 145, 115, 205, 165, 245, 190, 280, 225)):
+            x = 180 + i * 105
+            draw.rounded_rectangle((x, 710-h, x+35, 710), radius=8,
+                                   fill=up_color if i % 2 == 0 else accent)
+        draw.text((65, 330), "MARKET VISUAL", font=title_font, fill=(235, 245, 240))
+        draw.text((67, 390), "CHART DATA UNAVAILABLE", font=sub_font, fill=down_color)
+        draw.text((67, 435), "No fabricated candles or technical levels", font=text_font, fill=(160, 190, 180))
+        draw.text((55, 825), "Research only • Visual artwork, not a technical chart • GEM EYE", font=tiny_font, fill=(125, 155, 150))
+        image.save(filename, quality=95)
+        return
+
+    # Use a recent, readable window. Values are computed from real Binance OHLCV.
+    opens, highs, lows, closes, volumes = [a[-80:] for a in (opens, highs, lows, closes, volumes)]
+    n = len(closes)
+    left, right = 80, 1120
+    price_top, price_bottom = 270, 555
+    vol_top, vol_bottom = 575, 650
+    rsi_top, rsi_bottom = 680, 745
+    macd_top, macd_bottom = 765, 820
+    lo, hi = min(lows), max(highs)
+    pad = max((hi-lo)*0.10, abs(hi)*0.001)
+    lo, hi = lo-pad, hi+pad
+    span = max(hi-lo, 1e-12)
+    step = (right-left)/n
+    def xcoord(i): return left + (i+0.5)*step
+    def ycoord(v): return price_bottom - (v-lo)/span*(price_bottom-price_top)
+
+    for i in range(5):
+        y = price_top + i*(price_bottom-price_top)/4
+        draw.line((left, y, right, y), fill=(29, 48, 55), width=1)
+
+    # Fibonacci retracement from visible swing low to swing high.
+    swing_low, swing_high = min(lows), max(highs)
+    fib_levels = ((0.0, swing_high), (0.236, swing_high-(swing_high-swing_low)*0.236),
+                  (0.382, swing_high-(swing_high-swing_low)*0.382),
+                  (0.5, swing_high-(swing_high-swing_low)*0.5),
+                  (0.618, swing_high-(swing_high-swing_low)*0.618),
+                  (0.786, swing_high-(swing_high-swing_low)*0.786), (1.0, swing_low))
+    for ratio, value in fib_levels:
+        y = ycoord(value)
+        draw.line((left, y, right, y), fill=(67, 75, 69), width=1)
+        draw.text((right-65, y-15), f"{ratio:.3f}", font=tiny_font, fill=(145, 165, 150))
+
+    candle_w = max(3, min(10, int(step*0.62)))
+    for i, (op, high, low, close) in enumerate(zip(opens, highs, lows, closes)):
+        x = xcoord(i); color = up_color if close >= op else down_color
+        draw.line((x, ycoord(high), x, ycoord(low)), fill=color, width=2)
+        y1, y2 = ycoord(op), ycoord(close)
+        draw.rectangle((x-candle_w/2, min(y1,y2), x+candle_w/2, max(y1,y2)+1), fill=color)
+
+    def rolling_average(values, period, exponential=False):
+        out=[]
+        if exponential:
+            alpha=2/(period+1); current=None
+            for i,v in enumerate(values):
+                current=float(v) if current is None else float(v)*alpha+current*(1-alpha)
+                out.append(current)
+        else:
+            for i in range(len(values)):
+                out.append(sum(values[max(0,i-period+1):i+1])/min(i+1,period))
+        return out
+
+    for period, color, exp in ((10,(255,215,95),True),(20,(80,190,255),True),
+                               (55,(235,125,190),True),(50,(185,145,255),False),
+                               (100,(100,220,215),False)):
+        if n < period: continue
+        vals=rolling_average(closes,period,exp)
+        pts=[(xcoord(i),ycoord(v)) for i,v in enumerate(vals) if i >= period-1]
+        if len(pts)>1: draw.line(pts, fill=color, width=2)
+
+    # Mark a candidate pattern with the actual local resistance/support area.
+    pattern = signal.get("pattern", "")
+    if "triangle" in pattern.lower() or "flag" in pattern.lower() or "breakout" in pattern.lower():
+        resistance=max(highs[-20:-1])
+        ry=ycoord(resistance)
+        draw.line((xcoord(max(0,n-24)), ry, right, ry), fill=accent, width=3)
+        draw.rounded_rectangle((left+8, price_top+8, left+360, price_top+42), radius=8, fill=(16,38,39), outline=accent, width=1)
+        draw.text((left+18, price_top+15), "PATTERN AREA / RESISTANCE", font=tiny_font, fill=accent)
+
+    # Volume bars.
+    vmax=max(volumes) or 1
+    for i,v in enumerate(volumes):
+        x=xcoord(i); y=vol_bottom-(v/vmax)*(vol_bottom-vol_top)
+        color=up_color if closes[i]>=opens[i] else down_color
+        draw.rectangle((x-candle_w/2,y,x+candle_w/2,vol_bottom), fill=color)
+
+    # RSI panel (Wilder-style smoothed approximation).
+    rsi_vals=[]
+    for i in range(n):
+        if i < 14: rsi_vals.append(50.0); continue
+        gains=[]; losses=[]
+        for a,b in zip(closes[i-14:i],closes[i-13:i]):
+            d=b-a; gains.append(max(d,0)); losses.append(max(-d,0))
+        ag=sum(gains)/14; al=sum(losses)/14
+        rsi_vals.append(100 if al==0 else 100-(100/(1+ag/al)))
+    draw.line((left,rsi_top+(rsi_bottom-rsi_top)*0.3,right,rsi_top+(rsi_bottom-rsi_top)*0.3),fill=(90,65,65),width=1)
+    draw.line((left,rsi_top+(rsi_bottom-rsi_top)*0.7,right,rsi_top+(rsi_bottom-rsi_top)*0.7),fill=(90,65,65),width=1)
+    rpts=[(xcoord(i),rsi_bottom-v/100*(rsi_bottom-rsi_top)) for i,v in enumerate(rsi_vals)]
+    draw.line(rpts,fill=(255,205,95),width=2)
+
+    # MACD histogram panel.
+    mline, msig, mhist = macd_series(closes)
+    if mhist:
+        mmax=max(max(abs(v) for v in mhist),1e-12)
+        mid=(macd_top+macd_bottom)/2
+        draw.line((left,mid,right,mid),fill=(75,90,95),width=1)
+        for i,v in enumerate(mhist):
+            y=mid-(v/mmax)*(macd_bottom-macd_top)*0.46
+            color=up_color if v>=0 else down_color
+            draw.rectangle((xcoord(i)-candle_w/2,min(mid,y),xcoord(i)+candle_w/2,max(mid,y)+1),fill=color)
+
+    draw.text((55, 238), "PRICE • EMA 10/20/55 • MA 50/100 • FIBONACCI", font=tiny_font, fill=(165,190,182))
+    draw.text((55, 558), "VOLUME", font=tiny_font, fill=(165,190,182))
+    draw.text((55, 657), "RSI 14", font=tiny_font, fill=(165,190,182))
+    draw.text((55, 747), "MACD 12/26/9", font=tiny_font, fill=(165,190,182))
+    draw.text((55, 850), "Binance Spot OHLCV • Pattern labels are candidates, not guarantees • Research only", font=tiny_font, fill=(125,155,150))
+    image.save(filename, quality=95)
+
 
 def tag_name(symbol):
-    base = symbol[:-4] if symbol.endswith("USDT") else symbol
-    return base.replace("_","").replace("-","")
+    base = get_base_asset(symbol)
+    return base.replace("_", "").replace("-", "")
 
-def build_post_text(signal, companions):
-    coins = []
-    for s in [signal["symbol"]] + [x["symbol"] for x in companions]:
-        tag = "$" + tag_name(s)
-        if tag not in coins:
-            coins.append(tag)
-        if len(coins) == 3:
+
+def build_post_text(signal, companions=None):
+    companions = companions or []
+    symbols = []
+    for item in [signal] + companions:
+        symbol = item.get("symbol", "")
+        if not symbol or is_excluded_coin(symbol):
+            continue
+        if symbol not in symbols:
+            symbols.append(symbol)
+        if len(symbols) == 3:
             break
-    # Fill any missing cashtags with broad, liquid candidates only.
-    while len(coins) < 3:
-        fallback = ["$BTC", "$ETH", "$BNB"]
-        for x in fallback:
-            if x not in coins:
-                coins.append(x)
-                break
-    hashtags = []
-    for s in [signal["symbol"]] + [x["symbol"] for x in companions]:
-        h = "#" + tag_name(s)
-        if h not in hashtags:
-            hashtags.append(h)
-        if len(hashtags) == 3:
-            break
-    while len(hashtags) < 3:
-        for h in ("#Crypto", "#Binance", "#GEMEYE"):
-            if h not in hashtags:
-                hashtags.append(h)
-                break
-    status = signal["status"]
-    expl = {
-        "WATCHLIST": "Monitoring setup only. This is not a buy signal.",
-        "PRE-PUMP": "Early setup is developing. Wait for confirmation; do not chase.",
-        "BUY CONFIRMATION": "Spot order-book and Futures context passed the configured confirmation gate. Manage risk.",
-        "TOP 3 FLASH SPIKE": "Fast momentum detected. This is a discovery alert, not a guaranteed pump or buy call."
-    }.get(status, "Market research update.")
-    question = "What do you think — watch or wait?"
-    body = (f"{status}\n${tag_name(signal['symbol'])} setup | Score {signal['score']}/100\n"
-            f"24h change: {signal['change_24h_pct']:.2f}% | 1h volume: {signal['volume_ratio_1h']}x\n"
-            f"{expl}\n{question}\n\n"
-            + " ".join(coins) + " \n" + " ".join(hashtags) + " ")
+
+    # Cashtags mention only the signal coin and eligible, actually selected companions.
+    cashtags = ["$" + tag_name(symbol) for symbol in symbols]
+    primary = tag_name(signal["symbol"])
+    hashtags = ["#" + primary, "#Crypto", "#GEMEYE"]
+
+    explainer = {
+        "WATCHLIST": "Monitoring only — this is not a buy signal.",
+        "PRE-PUMP": "Early setup detected. Wait for confirmation; do not chase.",
+        "TOP 3 FLASH SPIKE": "Momentum discovery alert, not a buy signal or guaranteed pump.",
+        "BUY CONFIRMATION": "Configured confirmation checks passed. Manage risk carefully."
+    }.get(signal["status"], "Market research update.")
+
+    body = (
+        f"{signal['status']}\n"
+        f"${primary} setup | Score {signal['score']}/100\n"
+        f"24h change: {signal['change_24h_pct']:.2f}% | "
+        f"Volume: {signal.get('volume_ratio_1h', 0)}x\n"
+        f"Pattern: {signal.get('pattern', 'Not available')}\n"
+        f"{explainer}\n"
+        "What do you think — watch or wait?\n\n"
+        + " ".join(cashtags) + " \n"
+        + " ".join(hashtags) + " "
+    )
     return body
 
-def publish_one(signal, companions, style):
-    image_path = CHARTS / (signal["symbol"] + "_" + signal["status"].replace(" ","_") + ".png")
-    make_chart(signal, image_path, style)
-    text = build_post_text(signal, companions)
-    env = os.environ.copy()
-    env["BINANCE_SQUARE_OPENAPI_KEY"] = os.getenv("BINANCE_SQUARE_OPENAPI_KEY", "")
-    cmd = ["node", "square/scripts/post-image.mjs", "--text", text, "--images", str(image_path)]
-    r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=180)
-    print(r.stdout[-1000:])
-    if r.returncode != 0:
-        print("SQUARE POST FAILED", r.stderr[-1000:])
+
+def publish_one(signal, style, companions=None):
+    if is_excluded_coin(signal["symbol"]):
+        print("BLOCKED FROM POST:", signal["symbol"])
         return False
-    return "Success!" in r.stdout
+
+    image_path = CHARTS / (
+        signal["symbol"] + "_" + signal["status"].replace(" ", "_") + ".png"
+    )
+    make_chart(signal, image_path, style)
+    safe_companions = [x for x in (companions or []) if not is_excluded_coin(x.get("symbol", ""))]
+    post_text = build_post_text(signal, safe_companions)
+    env = os.environ.copy()
+    command = [
+        "node", "square/scripts/post-image.mjs",
+        "--text", post_text, "--images", str(image_path)
+    ]
+    result = subprocess.run(
+        command, env=env, capture_output=True, text=True, timeout=180
+    )
+    print(result.stdout[-1000:])
+    if result.returncode != 0:
+        print("SQUARE POST FAILED:", result.stderr[-1000:])
+        return False
+    return "Success!" in result.stdout
+
 
 def main():
-    d = load_state()
+    # Basic exclusion-filter self-test before any network request or posting.
+    assert is_excluded_coin("AAPLBUSDT")
+    assert is_excluded_coin("NVDABUSDT")
+    assert is_excluded_coin("USDCUSDT")
+    assert all(is_excluded_coin(symbol + "USDT") for symbol in BSTOCK_BLOCKLIST)
+    assert not is_excluded_coin("SOLUSDT")
+    assert not is_excluded_coin("BTCUSDT")
+    print("Exclusion filter: PASS | BSTOCK symbols:", len(BSTOCK_BLOCKLIST))
+
+    state = load_state()
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if d.get("square_day") != today:
-        d["square_day"], d["square_count"], d["square_sent"] = today, 0, {}
-    info = api(BASE + "/api/v3/exchangeInfo")
-    ticks = api(BASE + "/api/v3/ticker/24hr")
-    if not info or not ticks:
+    if state.get("square_day") != today:
+        state["square_day"] = today
+        state["square_count"] = 0
+        state["square_sent"] = {}
+
+    exchange_info = api(BASE + "/api/v3/exchangeInfo")
+    tickers = api(BASE + "/api/v3/ticker/24hr")
+    if not exchange_info or not tickers:
         raise SystemExit("Binance Spot API unavailable")
-    allowed = {x["symbol"] for x in info["symbols"] if x.get("status") == "TRADING" and x.get("quoteAsset") == "USDT" and x.get("isSpotTradingAllowed")}
-    excluded = ("UPUSDT","DOWNUSDT","BULLUSDT","BEARUSDT")
-    rows = [x for x in ticks if x["symbol"] in allowed and "BSTOCK" not in x["symbol"].upper() and not any(z in x["symbol"] for z in excluded)]
-    rows.sort(key=lambda x: float(x["quoteVolume"]), reverse=True)
-    print("Eligible Spot pairs:", len(rows))
-    # Analyze a broad liquid-first universe; all eligible pairs remain visible in gainers selection.
+
+    allowed = {
+        item["symbol"] for item in exchange_info["symbols"]
+        if item.get("status") == "TRADING"
+        and item.get("quoteAsset") == "USDT"
+        and item.get("isSpotTradingAllowed")
+    }
+    leveraged_fragments = ("UPUSDT", "DOWNUSDT", "BULLUSDT", "BEARUSDT")
+    rows = [
+        row for row in tickers
+        if row.get("symbol") in allowed
+        and not any(fragment in row.get("symbol", "") for fragment in leveraged_fragments)
+    ]
+    rows = filter_eligible_coins(rows)
+    # Re-filter persisted data so previously stored BSTOCK/stablecoin entries disappear.
+    state["watchlist"] = {k: v for k, v in state["watchlist"].items() if not is_excluded_coin(k)}
+    state["signals"] = [x for x in state["signals"] if not is_excluded_coin(x.get("symbol", ""))]
+    rows.sort(key=lambda item: float(item.get("quoteVolume", 0)), reverse=True)
+    print("Eligible non-stable, non-BSTOCK Spot pairs:", len(rows))
+
+    # Stage 1: broad discovery. Stage 2: bounded deep analysis to protect API limits.
+    shortlist = rows[:130]
     results = []
-    for i, row in enumerate(rows[:220], 1):
+    for index, row in enumerate(shortlist, 1):
         try:
-            sig = analyze(row)
-            if sig:
-                results.append(sig)
-                d["watchlist"][sig["symbol"]] = sig
-        except Exception as e:
-            print("Skip", row["symbol"], str(e)[:140])
-        if i % 25 == 0:
-            print("Scanned", i)
-    # Flash spike = top three positive movers with minimum liquidity; never label as BUY.
-    gainers = [r for r in rows if float(r["priceChangePercent"]) >= 3 and float(r["quoteVolume"]) >= 500000]
-    gainers.sort(key=lambda x: (float(x["priceChangePercent"]), float(x["quoteVolume"])), reverse=True)
+            signal = analyze(row)
+            if signal and not is_excluded_coin(signal["symbol"]):
+                results.append(signal)
+                state["watchlist"][signal["symbol"]] = signal
+        except Exception as exc:
+            print("Skip", row["symbol"], str(exc)[:150])
+        if index % 20 == 0:
+            print("Deep scanned", index, "/", len(shortlist))
+
+    # Flash candidates must pass the same exclusion filter.
+    gainers = [
+        row for row in rows
+        if float(row["priceChangePercent"]) >= 3
+        and float(row["quoteVolume"]) >= 500000
+        and not is_excluded_coin(row["symbol"])
+    ]
+    gainers.sort(
+        key=lambda item: (float(item["priceChangePercent"]),
+                          float(item["quoteVolume"])),
+        reverse=True
+    )
     flash_signals = []
     for row in gainers[:3]:
         flash_signals.append({
-            "symbol": row["symbol"], "status": "TOP 3 FLASH SPIKE", "score": 0,
-            "price": float(row["lastPrice"]), "change_24h_pct": float(row["priceChangePercent"]),
-            "quote_volume_24h": float(row["quoteVolume"]), "volume_ratio_1h": 0,
-            "chart_closes": [], "updated": datetime.now(timezone.utc).isoformat()
+            "symbol": row["symbol"], "status": "TOP 3 FLASH SPIKE",
+            "score": 0, "price": float(row["lastPrice"]),
+            "change_24h_pct": float(row["priceChangePercent"]),
+            "quote_volume_24h": float(row["quoteVolume"]),
+            "volume_ratio_1h": 0, "pattern": "Fast 24h momentum",
+            "updated": datetime.now(timezone.utc).isoformat()
         })
-    # Post candidates: all four categories; avoid repeats per UTC day.
-    candidates = [x for x in results if x["status"] in ("WATCHLIST","PRE-PUMP","BUY CONFIRMATION")]
-    candidates += flash_signals
-    priority = {"BUY CONFIRMATION":4, "PRE-PUMP":3, "TOP 3 FLASH SPIKE":2, "WATCHLIST":1}
-    candidates.sort(key=lambda x: (priority.get(x["status"],0), x["score"], x["change_24h_pct"]), reverse=True)
-    remaining = max(0, min(MAX_PER_SCAN, MAX_PER_DAY - int(d.get("square_count",0))))
+
+    candidates = [
+        item for item in results
+        if item["status"] in ("WATCHLIST", "PRE-PUMP")
+    ] + flash_signals
+    priority = {"PRE-PUMP": 3, "TOP 3 FLASH SPIKE": 2, "WATCHLIST": 1}
+    candidates.sort(
+        key=lambda item: (priority.get(item["status"], 0),
+                          item["score"], item["change_24h_pct"]),
+        reverse=True
+    )
+
+    remaining = max(
+        0, min(MAX_PER_SCAN, MAX_PER_DAY - int(state.get("square_count", 0)))
+    )
     posted = 0
-    for sig in candidates:
+    for signal in candidates:
         if posted >= remaining:
             break
-        key = sig["symbol"] + "|" + sig["status"]
-        if d["square_sent"].get(key) == today:
+        if is_excluded_coin(signal["symbol"]):
             continue
-        companions = [x for x in results if x["symbol"] != sig["symbol"] and x["score"] >= 55][:10]
-        # If not enough scored companions, use actual Binance gainers, not random coins.
-        if len(companions) < 2:
-            for row in gainers:
-                if row["symbol"] != sig["symbol"] and all(x["symbol"] != row["symbol"] for x in companions):
-                    companions.append({"symbol":row["symbol"]})
-                if len(companions) >= 2:
-                    break
+        key = signal["symbol"] + "|" + signal["status"]
+        if state["square_sent"].get(key) == today:
+            continue
         try:
-            if publish_one(sig, companions[:2], posted):
-                d["square_sent"][key] = today
-                d["square_count"] += 1
+            if publish_one(signal, posted):
+                state["square_sent"][key] = today
+                state["square_count"] += 1
                 posted += 1
-                print("Published", sig["symbol"], sig["status"], d["square_count"], "/ 99")
-            else:
-                print("Not marked sent; will retry next run:", key)
-        except Exception as e:
-            print("Post error", key, str(e)[:180])
-    d["signals"] = (d["signals"] + results + flash_signals)[-500:]
-    d["last_run"] = datetime.now(timezone.utc).isoformat()
-    # keep 14-day watchlist
-    d["watchlist"] = {k:v for k,v in d["watchlist"].items() if (datetime.now(timezone.utc)-datetime.fromisoformat(v["updated"])).days < 14}
-    save_state(d)
-    print("DONE | analyzed",len(results),"| posted",posted,"| daily total",d["square_count"])
+                print("Published", signal["symbol"], signal["status"])
+        except Exception as exc:
+            print("Post error", key, str(exc)[:180])
+
+    # Safety-filter historical exports too, so excluded coins do not linger.
+    safe_results = [item for item in results if not is_excluded_coin(item["symbol"])]
+    safe_flash = [item for item in flash_signals if not is_excluded_coin(item["symbol"])]
+    state["signals"] = (state["signals"] + safe_results + safe_flash)[-500:]
+    state["watchlist"] = {
+        key: value for key, value in state["watchlist"].items()
+        if not is_excluded_coin(key)
+        and (datetime.now(timezone.utc) -
+             datetime.fromisoformat(value["updated"])).days < 14
+    }
+    state["last_run"] = datetime.now(timezone.utc).isoformat()
+    save_state(state)
+    print(
+        "DONE | analyzed", len(results),
+        "| posted", posted,
+        "| daily total", state["square_count"]
+    )
+
 
 if __name__ == "__main__":
     main()

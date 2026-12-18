@@ -364,6 +364,28 @@ def make_chart(signal, filename, style_index=0):
         for x in range(-300, 1500, 160):
             draw.polygon([(x, 0), (x + 70, 0), (x - 250, 900), (x - 320, 900)], outline=(20, 51, 65))
     draw.rounded_rectangle((24, 20, 1176, 875), radius=28, outline=accent, width=2)
+    # Give each post a different composition, not only a different palette.
+    layout_variant = style_index % 5
+    base_symbol = get_base_asset(signal.get("symbol", "GEM")).replace("USDT", "")
+    if layout_variant == 0:
+        draw.rounded_rectangle((40, 28, 49, 865), radius=4, fill=accent)
+        draw.text((1030, 42), "01 / RADAR", font=tiny_font, fill=accent)
+    elif layout_variant == 1:
+        draw.rounded_rectangle((42, 28, 1158, 225), radius=22, outline=accent, width=3)
+        draw.line((65, 222, 1135, 222), fill=accent, width=2)
+        draw.text((950, 42), "FIELD NOTE", font=tiny_font, fill=accent)
+    elif layout_variant == 2:
+        draw.rectangle((875, 25, 1170, 230), fill=tuple(max(0, int(c * 0.55)) for c in style["bg"]))
+        draw.text((900, 90), base_symbol[:9], font=title_font, fill=accent)
+        draw.text((900, 150), "ASSET FOCUS", font=tiny_font, fill=(175, 195, 190))
+    elif layout_variant == 3:
+        draw.line((55, 30, 55, 220), fill=accent, width=6)
+        draw.ellipse((1040, 35, 1145, 140), outline=accent, width=4)
+        draw.ellipse((1060, 55, 1125, 120), outline=up_color, width=3)
+        draw.text((1060, 75), "GE", font=tiny_font, fill=up_color)
+    else:
+        draw.rounded_rectangle((42, 30, 1158, 100), radius=16, fill=tuple(max(0, int(c * 0.7)) for c in style["bg"]), outline=accent, width=1)
+        draw.text((930, 52), "MARKET BRIEF", font=tiny_font, fill=accent)
     status = signal.get("status", "WATCHLIST")
     draw.text((55, 38), "GEM EYE  /  " + style["name"] + "  /  SPOT MARKET INTELLIGENCE", font=text_font, fill=(190, 205, 200))
     draw.text((55, 72), status, font=title_font, fill=up_color)
@@ -545,28 +567,58 @@ def tag_name(symbol):
 
 
 def build_post_text(signal, companions=None):
-    """Short market update, one audience question, then hashtags and cashtags."""
+    """Create a coin-specific post with varied editorial angles and wording."""
     primary = tag_name(signal["symbol"])
     status = signal.get("status", "WATCHLIST")
     change = float(signal.get("change_24h_pct", 0) or 0)
     volume_ratio = float(signal.get("volume_ratio_1h", 0) or 0)
     timeframe = signal.get("best_timeframe", "")
+    score = int(signal.get("score", 0) or 0)
+    rsi_value = signal.get("rsi")
+    pattern = str(signal.get("pattern", "") or "")
+    has_pattern = bool(pattern and not pattern.lower().startswith(("no clear", "pattern unavailable")))
+
+    # Stable per-coin variation: different editorial angle, not just a changed ticker.
+    variant = sum(ord(ch) for ch in primary) % 8
+    move = f"{change:+.2f}%"
+    volume_note = (f"{volume_ratio:.2f}x its recent average" if volume_ratio > 0 else "not available")
+    tf_note = timeframe or "the selected timeframe"
 
     if status == "TOP 3 FLASH SPIKE":
-        movement = f"{primary} is showing a {change:+.2f}% move over the last 24 hours."
+        openings = [
+            f"Momentum check: {primary} has moved {move} in 24 hours. That is a fast move, not a buy signal.",
+            f"On the radar — {primary} is up {move} over 24h. The next question is whether momentum can hold.",
+            f"{primary} is moving quickly ({move} in 24h). Chasing a spike can be risky; watch how price behaves next.",
+            f"A fresh momentum burst in {primary}: {move} over 24h. Is this strength sustainable?",
+        ]
+        questions = ["Would you watch for a pullback, or stay away after this move?",
+                     "Do you think this momentum can continue, or is it overheating?",
+                     "Would you wait for consolidation before considering it?"]
+    elif status == "PRE-PUMP":
+        structure = f" The current chart read is {pattern.lower()}." if has_pattern else " The setup is still developing; no clear pattern is confirmed."
+        openings = [
+            f"Early setup watch: {primary} is up {move}, while {tf_note} volume is {volume_note}.{structure}",
+            f"{primary} is drawing attention before a confirmed breakout. Volume is {volume_note} on {tf_note}; 24h change: {move}.{structure}",
+            f"Not calling a pump — just tracking the setup. {primary} shows {move} over 24h and {volume_note} volume on {tf_note}.{structure}",
+            f"Pre-breakout watch for {primary}: {move} over 24h, with activity at {volume_note} on {tf_note}.{structure}",
+        ]
+        questions = ["Would you keep this on a watchlist, or wait for a clearer trigger?",
+                     "What would you need to see before trusting this setup?",
+                     "Is this worth monitoring, or does it need more confirmation?"]
     else:
-        movement = f"{primary} is showing a {change:+.2f}% 24h move"
-        if volume_ratio > 0 and timeframe:
-            movement += f", with recent volume at {volume_ratio:.2f}x its average on {timeframe}."
-        elif timeframe:
-            movement += f" on the {timeframe} timeframe."
-        else:
-            movement += "."
+        rsi_note = f" RSI is {float(rsi_value):.1f}." if rsi_value is not None else ""
+        openings = [
+            f"Watchlist update: {primary} is {move} over 24h. {tf_note} volume is {volume_note}.{rsi_note}",
+            f"No buy call here. {primary} stays on the radar with a {move} 24h move and {volume_note} volume on {tf_note}.{rsi_note}",
+            f"A closer look at {primary}: price change {move}; activity {volume_note} on {tf_note}.{rsi_note}",
+            f"{primary} remains a monitor-only idea for now. 24h move: {move}; relative volume: {volume_note}.{rsi_note}",
+        ]
+        questions = ["Would you keep watching this, or remove it from the list?",
+                     "What confirmation would make this chart more interesting?",
+                     "Would you wait for stronger evidence before taking a view?"]
 
-    pattern = str(signal.get("pattern", "") or "")
-    if pattern and not pattern.lower().startswith(("no clear", "pattern unavailable")):
-        movement += f" Current structure: {pattern.lower()}."
-    question = "What do you think — is this worth watching, or would you wait?"
+    # Eight distinct combinations of opening and question, selected per asset.
+    body = openings[variant % len(openings)] + "\n" + questions[(variant // 2) % len(questions)]
 
     qualified = []
     for item in (companions or []):
@@ -590,7 +642,7 @@ def build_post_text(signal, companions=None):
     }.get(status, ("#CryptoAnalysis", "#MarketWatch"))
     hashtags = [f"#{primary}", *related_tags]
     cashtags = [f"${primary}"] + [f"${tag_name(x['symbol'])}" for x in qualified]
-    return movement + "\n" + question + "\n\n" + " ".join(hashtags) + " \n" + " ".join(cashtags) + " "
+    return body + "\n\n" + " ".join(hashtags) + " \n" + " ".join(cashtags) + " "
 
 
 def publish_one(signal, style, companions=None):

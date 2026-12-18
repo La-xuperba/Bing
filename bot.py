@@ -322,23 +322,50 @@ def make_chart(signal, filename, style_index=0):
     """Render evidence-based technical chart, or a clearly-labelled artwork fallback."""
     CHARTS.mkdir(parents=True, exist_ok=True)
     width, height = 1200, 900
-    palettes = [
-        ((37, 225, 157), (255, 105, 125), (70, 160, 255)),
-        ((255, 190, 65), (255, 105, 125), (185, 125, 255)),
-        ((65, 220, 235), (255, 130, 90), (130, 235, 125)),
-        ((160, 235, 85), (245, 105, 165), (255, 175, 65)),
-        ((95, 175, 255), (255, 125, 95), (210, 170, 255)),
+    styles = [
+        {"name": "EMERALD GRID", "bg": (5, 18, 19), "palette": ((37, 225, 157), (255, 105, 125), (70, 160, 255)), "motif": 0},
+        {"name": "GOLD EDITION", "bg": (23, 17, 9), "palette": ((255, 195, 72), (240, 93, 100), (255, 225, 150)), "motif": 1},
+        {"name": "CYBER NEON", "bg": (9, 10, 28), "palette": ((75, 225, 255), (255, 91, 145), (170, 120, 255)), "motif": 2},
+        {"name": "AURORA", "bg": (8, 24, 25), "palette": ((160, 245, 105), (255, 115, 165), (90, 225, 195)), "motif": 3},
+        {"name": "BLUEPRINT", "bg": (8, 17, 31), "palette": ((105, 180, 255), (255, 125, 105), (205, 175, 255)), "motif": 4},
+        {"name": "VIOLET LUXE", "bg": (22, 11, 29), "palette": ((210, 145, 255), (255, 115, 135), (255, 205, 120)), "motif": 5},
+        {"name": "ARCTIC GLASS", "bg": (9, 23, 31), "palette": ((100, 235, 235), (255, 135, 115), (180, 225, 255)), "motif": 6},
     ]
-    up_color, down_color, accent = palettes[style_index % len(palettes)]
-    image = Image.new("RGB", (width, height), (7, 13, 19))
+    style = styles[style_index % len(styles)]
+    up_color, down_color, accent = style["palette"]
+    image = Image.new("RGB", (width, height), style["bg"])
     draw = ImageDraw.Draw(image)
     title_font, sub_font, text_font, tiny_font = load_fonts()
-    # Subtle diagonal/technical background texture.
-    for x in range(-900, width, 90):
-        draw.line((x, 0, x + 900, 900), fill=(12, 25, 31), width=1)
-    draw.rounded_rectangle((24, 20, 1176, 875), radius=28, outline=(34, 65, 66), width=2)
+    motif = style["motif"]
+    if motif == 0:
+        for x in range(-900, width, 90):
+            draw.line((x, 0, x + 900, 900), fill=(13, 43, 39), width=1)
+    elif motif == 1:
+        for i in range(18):
+            draw.line((0, 250 + i * 22, 420 + i * 35, 0), fill=(54, 39, 19), width=2)
+            draw.line((1200, 620 + i * 15, 850 - i * 20, 900), fill=(54, 39, 19), width=2)
+    elif motif == 2:
+        for y in range(0, height, 13):
+            draw.line((0, y, width, y), fill=(22, 24, 57), width=1)
+        for x in range(40, width, 180):
+            draw.line((x, 0, x - 180, height), fill=(25, 25, 65), width=2)
+    elif motif == 3:
+        for i in range(12):
+            y = 40 + i * 70
+            draw.arc((-250, y - 180, 900, y + 260), 190, 345, fill=(18, 65 + i, 57), width=3)
+    elif motif == 4:
+        for x in range(35, width, 34):
+            for y in range(35, height, 34):
+                draw.ellipse((x, y, x + 2, y + 2), fill=(30, 53, 78))
+    elif motif == 5:
+        for r in (170, 260, 350, 440, 530):
+            draw.ellipse((600-r, 440-r, 600+r, 440+r), outline=(48, 28, 64), width=2)
+    else:
+        for x in range(-300, 1500, 160):
+            draw.polygon([(x, 0), (x + 70, 0), (x - 250, 900), (x - 320, 900)], outline=(20, 51, 65))
+    draw.rounded_rectangle((24, 20, 1176, 875), radius=28, outline=accent, width=2)
     status = signal.get("status", "WATCHLIST")
-    draw.text((55, 38), "GEM EYE  /  SPOT MARKET INTELLIGENCE", font=text_font, fill=(155, 190, 182))
+    draw.text((55, 38), "GEM EYE  /  " + style["name"] + "  /  SPOT MARKET INTELLIGENCE", font=text_font, fill=(190, 205, 200))
     draw.text((55, 72), status, font=title_font, fill=up_color)
     draw.text((58, 130), signal.get("symbol", "UNKNOWN"), font=sub_font, fill=(245, 249, 247))
     draw.text((58, 169),
@@ -364,14 +391,23 @@ def make_chart(signal, filename, style_index=0):
     if not valid:
         # Premium non-technical artwork only. No chart-like bars or invented market data.
         cx, cy = 850, 475
-        for radius, shade in ((300, (17, 48, 48)), (245, (20, 67, 61)),
-                              (185, (25, 91, 76)), (125, (33, 118, 91))):
-            draw.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
-                         outline=shade, width=5)
-        draw.ellipse((cx-112, cy-112, cx+112, cy+112),
-                     fill=(8, 37, 35), outline=up_color, width=8)
-        draw.ellipse((cx-82, cy-82, cx+82, cy+82),
-                     outline=accent, width=4)
+        if motif in (0, 5):
+            for radius, shade in ((300, (17, 48, 48)), (245, (20, 67, 61)),
+                                  (185, (25, 91, 76)), (125, (33, 118, 91))):
+                draw.ellipse((cx-radius, cy-radius, cx+radius, cy+radius), outline=shade, width=5)
+        elif motif in (1, 4):
+            for i in range(9):
+                draw.polygon([(cx, cy-300+i*18), (cx+280-i*18, cy),
+                              (cx, cy+300-i*18), (cx-280+i*18, cy)], outline=accent, width=2)
+        elif motif == 2:
+            for i in range(12):
+                draw.arc((cx-300+i*12, cy-300+i*12, cx+300-i*12, cy+300-i*12),
+                         i*20, 270+i*20, fill=accent, width=4)
+        else:
+            for i in range(10):
+                draw.line((cx-300, cy-260+i*55, cx+300, cy-100+i*55), fill=(25, 65, 65), width=8)
+        draw.ellipse((cx-112, cy-112, cx+112, cy+112), fill=style["bg"], outline=up_color, width=8)
+        draw.ellipse((cx-82, cy-82, cx+82, cy+82), outline=accent, width=4)
         draw.text((cx-60, cy-42), "GE", font=title_font, fill=(240, 255, 249))
         for angle in range(0, 360, 45):
             rad = math.radians(angle)
@@ -509,41 +545,52 @@ def tag_name(symbol):
 
 
 def build_post_text(signal, companions=None):
-    companions = companions or []
-    symbols = []
-    for item in [signal] + companions:
+    """Short market update, one audience question, then hashtags and cashtags."""
+    primary = tag_name(signal["symbol"])
+    status = signal.get("status", "WATCHLIST")
+    change = float(signal.get("change_24h_pct", 0) or 0)
+    volume_ratio = float(signal.get("volume_ratio_1h", 0) or 0)
+    timeframe = signal.get("best_timeframe", "")
+
+    if status == "TOP 3 FLASH SPIKE":
+        movement = f"{primary} is showing a {change:+.2f}% move over the last 24 hours."
+    else:
+        movement = f"{primary} is showing a {change:+.2f}% 24h move"
+        if volume_ratio > 0 and timeframe:
+            movement += f", with recent volume at {volume_ratio:.2f}x its average on {timeframe}."
+        elif timeframe:
+            movement += f" on the {timeframe} timeframe."
+        else:
+            movement += "."
+
+    pattern = str(signal.get("pattern", "") or "")
+    if pattern and not pattern.lower().startswith(("no clear", "pattern unavailable")):
+        movement += f" Current structure: {pattern.lower()}."
+    question = "What do you think — is this worth watching, or would you wait?"
+
+    qualified = []
+    for item in (companions or []):
         symbol = item.get("symbol", "")
-        if not symbol or is_excluded_coin(symbol):
+        if not symbol or symbol == signal.get("symbol") or is_excluded_coin(symbol):
             continue
-        if symbol not in symbols:
-            symbols.append(symbol)
-        if len(symbols) == 3:
+        if int(item.get("score", 0) or 0) < MIN_SCORE:
+            continue
+        if item.get("status") not in ("PRE-PUMP", "WATCHLIST"):
+            continue
+        if symbol not in [x.get("symbol") for x in qualified]:
+            qualified.append(item)
+        if len(qualified) == 2:
             break
 
-    # Cashtags mention only the signal coin and eligible, actually selected companions.
-    cashtags = ["$" + tag_name(symbol) for symbol in symbols]
-    primary = tag_name(signal["symbol"])
-    hashtags = ["#" + primary, "#Crypto", "#GEMEYE"]
-
-    explainer = {
-        "WATCHLIST": "Monitoring only — this is not a buy signal.",
-        "PRE-PUMP": "Early setup detected. Wait for confirmation; do not chase.",
-        "TOP 3 FLASH SPIKE": "Momentum discovery alert, not a buy signal or guaranteed pump.",
-        "BUY CONFIRMATION": "Configured confirmation checks passed. Manage risk carefully."
-    }.get(signal["status"], "Market research update.")
-
-    body = (
-        f"{signal['status']}\n"
-        f"${primary} setup | Score {signal['score']}/100\n"
-        f"24h change: {signal['change_24h_pct']:.2f}% | "
-        f"Volume: {signal.get('volume_ratio_1h', 0)}x\n"
-        f"Pattern: {signal.get('pattern', 'Not available')}\n"
-        f"{explainer}\n"
-        "What do you think — watch or wait?\n\n"
-        + " ".join(cashtags) + " \n"
-        + " ".join(hashtags) + " "
-    )
-    return body
+    related_tags = {
+        "WATCHLIST": ("#MarketWatch", "#CryptoAnalysis"),
+        "PRE-PUMP": ("#PrePump", "#CryptoAnalysis"),
+        "BUY CONFIRMATION": ("#TradeSetup", "#CryptoAnalysis"),
+        "TOP 3 FLASH SPIKE": ("#MarketMomentum", "#CryptoNews"),
+    }.get(status, ("#CryptoAnalysis", "#MarketWatch"))
+    hashtags = [f"#{primary}", *related_tags]
+    cashtags = [f"${primary}"] + [f"${tag_name(x['symbol'])}" for x in qualified]
+    return movement + "\n" + question + "\n\n" + " ".join(hashtags) + " \n" + " ".join(cashtags) + " "
 
 
 def publish_one(signal, style, companions=None):
@@ -554,7 +601,8 @@ def publish_one(signal, style, companions=None):
     image_path = CHARTS / (
         signal["symbol"] + "_" + signal["status"].replace(" ", "_") + ".png"
     )
-    make_chart(signal, image_path, style)
+    style_seed = sum(ord(ch) for ch in (signal["symbol"] + signal["status"])) + int(style or 0)
+    make_chart(signal, image_path, style_seed)
     safe_companions = [x for x in (companions or []) if not is_excluded_coin(x.get("symbol", ""))]
     post_text = build_post_text(signal, safe_companions)
     env = os.environ.copy()
@@ -680,7 +728,14 @@ def main():
                 wait_for = POST_COOLDOWN_SECONDS - (now_epoch - last_post_epoch)
                 print(f"Post cooldown: waiting {int(wait_for)} seconds")
                 time.sleep(wait_for)
-            if publish_one(signal, posted):
+            qualified_companions = sorted(
+                [x for x in results if x["symbol"] != signal["symbol"]
+                 and x.get("score", 0) >= MIN_SCORE
+                 and x.get("status") in ("PRE-PUMP", "WATCHLIST")
+                 and not is_excluded_coin(x["symbol"])],
+                key=lambda x: x.get("score", 0), reverse=True
+            )
+            if publish_one(signal, posted, qualified_companions):
                 state["square_sent"][key] = today
                 state["square_count"] += 1
                 posted += 1

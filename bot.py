@@ -26,7 +26,7 @@ MIN_SCORE = int(os.getenv("MIN_SCORE", "55"))
 MAX_PER_SCAN = min(30, int(os.getenv("SQUARE_MAX_PER_SCAN", "30")))
 MAX_PER_DAY = min(99, int(os.getenv("SQUARE_MAX_PER_DAY", "99")))
 POST_COOLDOWN_SECONDS = max(60, int(os.getenv("POST_COOLDOWN_SECONDS", "300")))
-BUY_ENABLED = os.getenv("BUY_CONFIRMATION_ENABLED", "false").lower() == "true"
+BUY_ENABLED = False  # GEM EYE is signal-only; execution is not supported
 
 # Exact tokenized-stock / BSTOCK symbols supplied by the user.
 BSTOCK_BLOCKLIST = {
@@ -179,6 +179,10 @@ def analyze(row):
     # Evaluate every timeframe independently. Any ONE can pass.
     for timeframe in ("1h", "2h", "4h", "1d"):
         candles = klines(symbol, timeframe)
+        # Binance includes the still-forming candle at the end. Ignore it so
+        # classifications are based only on closed candles.
+        if candles:
+            candles = candles[:-1]
         if len(candles) < 110:
             continue
 
@@ -238,24 +242,37 @@ def analyze(row):
     best = timeframe_data[best_tf]
     score = best["score"]
 
-    # Global safety gates apply regardless of timeframe pass.
+    # Three-tier signal classification. These are evidence grades, not
+    # probabilities or guaranteed outcomes. Never promote an extended coin.
     sell_pressure = all(
         item["close"] < item["ema20"] for item in timeframe_data.values()
     ) and change < 0
     extended = change > 20
+    passing_count = len(passing)
+    best_rsi = float(best["rsi"])
+    best_volume = float(best["volume_ratio"])
     status = "WATCHLIST"
-    if passing and score >= MIN_SCORE and not extended and not sell_pressure:
-        status = "PRE-PUMP"
 
-    # BUY confirmation is deliberately disabled by default.
-    # Do not enable until robust live Spot order-flow validation is implemented.
+    if passing and score >= MIN_SCORE and not extended and not sell_pressure:
+        status = "EARLY ALERT"
+    if (passing_count >= 2 and score >= 68 and not extended
+            and not sell_pressure and 42 <= best_rsi <= 72):
+        status = "CONFIRMED SIGNAL"
+    if (passing_count >= 3 and score >= 80 and best_volume >= 1.5
+            and 48 <= best_rsi <= 68 and change <= 15
+            and not extended and not sell_pressure):
+        status = "HIGH CONFIDENCE"
+
+    # Trading is not part of GEM EYE. No wallet, order or execution code.
     if BUY_ENABLED:
-        print("BUY confirmation requested but remains safety-disabled:", symbol)
+        print("BUY setting ignored: GEM EYE is signal-only:", symbol)
 
     chart_tf = best_tf
     chart = timeframe_data[chart_tf]
     return {
         "symbol": symbol, "status": status, "score": score,
+        "signal_category": status,
+        "passing_timeframes_count": passing_count,
         "best_timeframe": best_tf, "passing_timeframes": passing,
         "price": chart["close"], "change_24h_pct": change,
         "quote_volume_24h": quote_volume,
@@ -584,7 +601,34 @@ def build_post_text(signal, companions=None):
     volume_note = (f"{volume_ratio:.2f}x its recent average" if volume_ratio > 0 else "not available")
     tf_note = timeframe or "the selected timeframe"
 
-    if status == "TOP 3 FLASH SPIKE":
+    if status == "HIGH CONFIDENCE":
+        openings = [
+            f"{primary} has cleared multiple checks: {move} over 24h, with {volume_note} volume on {tf_note}.",
+            f"Multi-timeframe strength is showing in {primary}. Its 24h move is {move}; relative volume is {volume_note}.",
+            f"A stronger setup is forming in {primary}: {move} over 24h and {volume_note} volume on {tf_note}.",
+        ]
+        questions = ["Which level would invalidate this setup for you?",
+                     "Do you see enough follow-through to keep this on your radar?",
+                     "What would you watch next before trusting this move?"]
+    elif status == "CONFIRMED SIGNAL":
+        openings = [
+            f"{primary} has confirmation across more than one timeframe. The 24h move is {move}; volume is {volume_note} on {tf_note}.",
+            f"A multi-timeframe signal has appeared for {primary}: {move} over 24h, with {volume_note} relative volume.",
+            f"{primary} is showing a confirmed technical setup, not a guaranteed move. Current 24h change: {move}.",
+        ]
+        questions = ["Would you wait for a retest, or keep monitoring momentum?",
+                     "What price action would strengthen this confirmation?",
+                     "Does this setup look sustainable to you?"]
+    elif status == "EARLY ALERT":
+        openings = [
+            f"Early alert on {primary}: 24h change {move}, with {volume_note} volume on {tf_note}.",
+            f"{primary} is showing an early technical change. Volume is {volume_note}; the 24h move is {move}.",
+            f"{primary} is on the early-watch list after a {move} 24h move. Confirmation is still developing.",
+        ]
+        questions = ["Would you keep this on a watchlist, or wait for confirmation?",
+                     "What would you need to see before trusting this setup?",
+                     "Is this worth monitoring, or does it need more evidence?"]
+    elif status == "TOP 3 FLASH SPIKE":
         openings = [
             f"Momentum check: {primary} has moved {move} in 24 hours. That is a fast move, not a buy signal.",
             f"On the radar — {primary} is up {move} over 24h. The next question is whether momentum can hold.",
@@ -627,7 +671,7 @@ def build_post_text(signal, companions=None):
             continue
         if int(item.get("score", 0) or 0) < MIN_SCORE:
             continue
-        if item.get("status") not in ("PRE-PUMP", "WATCHLIST"):
+        if item.get("status") not in ("EARLY ALERT", "CONFIRMED SIGNAL", "HIGH CONFIDENCE"):
             continue
         if symbol not in [x.get("symbol") for x in qualified]:
             qualified.append(item)
@@ -636,9 +680,9 @@ def build_post_text(signal, companions=None):
 
     related_tags = {
         "WATCHLIST": ("#MarketWatch", "#CryptoAnalysis"),
-        "PRE-PUMP": ("#PrePump", "#CryptoAnalysis"),
-        "BUY CONFIRMATION": ("#TradeSetup", "#CryptoAnalysis"),
-        "TOP 3 FLASH SPIKE": ("#MarketMomentum", "#CryptoNews"),
+        "EARLY ALERT": ("#EarlyAlert", "#CryptoAnalysis"),
+        "CONFIRMED SIGNAL": ("#ConfirmedSignal", "#CryptoAnalysis"),
+        "HIGH CONFIDENCE": ("#HighConfidence", "#CryptoAnalysis"),
     }.get(status, ("#CryptoAnalysis", "#MarketWatch"))
     hashtags = [f"#{primary}", *related_tags]
     cashtags = [f"${primary}"] + [f"${tag_name(x['symbol'])}" for x in qualified]
@@ -727,34 +771,14 @@ def main():
         if index % 20 == 0:
             print("Deep scanned", index, "/", len(shortlist))
 
-    # Flash candidates must pass the same exclusion filter.
-    gainers = [
-        row for row in rows
-        if float(row["priceChangePercent"]) >= 3
-        and float(row["quoteVolume"]) >= 500000
-        and not is_excluded_coin(row["symbol"])
-    ]
-    gainers.sort(
-        key=lambda item: (float(item["priceChangePercent"]),
-                          float(item["quoteVolume"])),
-        reverse=True
-    )
+    # No separate flash-spike category: late 24h gainers are not early signals.
     flash_signals = []
-    for row in gainers[:3]:
-        flash_signals.append({
-            "symbol": row["symbol"], "status": "TOP 3 FLASH SPIKE",
-            "score": 0, "price": float(row["lastPrice"]),
-            "change_24h_pct": float(row["priceChangePercent"]),
-            "quote_volume_24h": float(row["quoteVolume"]),
-            "volume_ratio_1h": 0, "pattern": "Fast 24h momentum",
-            "updated": datetime.now(timezone.utc).isoformat()
-        })
 
     candidates = [
         item for item in results
-        if item["status"] in ("WATCHLIST", "PRE-PUMP")
+        if item["status"] in ("EARLY ALERT", "CONFIRMED SIGNAL", "HIGH CONFIDENCE")
     ] + flash_signals
-    priority = {"PRE-PUMP": 3, "TOP 3 FLASH SPIKE": 2, "WATCHLIST": 1}
+    priority = {"HIGH CONFIDENCE": 3, "CONFIRMED SIGNAL": 2, "EARLY ALERT": 1}
     candidates.sort(
         key=lambda item: (priority.get(item["status"], 0),
                           item["score"], item["change_24h_pct"]),
@@ -783,7 +807,7 @@ def main():
             qualified_companions = sorted(
                 [x for x in results if x["symbol"] != signal["symbol"]
                  and x.get("score", 0) >= MIN_SCORE
-                 and x.get("status") in ("PRE-PUMP", "WATCHLIST")
+                 and x.get("status") in ("EARLY ALERT", "CONFIRMED SIGNAL", "HIGH CONFIDENCE")
                  and not is_excluded_coin(x["symbol"])],
                 key=lambda x: x.get("score", 0), reverse=True
             )

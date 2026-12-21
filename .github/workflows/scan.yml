@@ -2,7 +2,7 @@ name: GEM EYE Auto Scanner
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/15 * * * *"
 permissions:
   contents: write
 concurrency:

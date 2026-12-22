@@ -2,6 +2,7 @@ import os
 import json
 import re
 import colorsys
+import math
 import hashlib
 import time
 import subprocess
@@ -9,7 +10,9 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 import requests
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from io import BytesIO
+import random
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageChops
 
 # =========================================================
 # GEM EYE — Binance Spot Discovery, Technical Analysis & Publishing
@@ -27,9 +30,10 @@ PERF = Path("docs/performance.json")
 
 MIN_SCORE = int(os.getenv("MIN_SCORE", "65"))
 # Quality-first publishing limits: small batches, fewer daily posts, longer spacing.
-MAX_PER_SCAN = min(3, int(os.getenv("SQUARE_MAX_PER_SCAN", "3")))
-MAX_PER_DAY = min(6, int(os.getenv("SQUARE_MAX_PER_DAY", "6")))
-POST_COOLDOWN_SECONDS = max(1800, int(os.getenv("POST_COOLDOWN_SECONDS", "7200")))
+MAX_PER_SCAN = int(os.getenv("SQUARE_MAX_PER_SCAN", "15"))   # effectively no per-scan limit
+MAX_PER_DAY = int(os.getenv("SQUARE_MAX_PER_DAY", "15"))
+POST_COOLDOWN_SECONDS = int(os.getenv("POST_COOLDOWN_SECONDS", "0"))   # between scans
+POST_GAP_SECONDS = 15                                                   # inside one scan
 
 # Early-pump filters (starting values: tune them from docs/performance.json)
 MIN_QUOTE_VOLUME = float(os.getenv("MIN_QUOTE_VOLUME", "500000"))
@@ -114,7 +118,7 @@ def load_state():
     defaults = {
         "watchlist": {}, "signals": [], "square_day": "",
         "square_count": 0, "square_sent": {},
-        "alerted": {}, "outcomes": []
+        "alerted": {}, "outcomes": [], "last_posted": {}, "image_counter": 0
     }
     for key, value in defaults.items():
         if not isinstance(data.get(key), type(value)):
@@ -205,6 +209,7 @@ def get_intel():
                 symbol = str(item.get("symbol", "")).upper()
                 if symbol and symbol not in intel["market"]:
                     intel["market"][symbol] = {
+                        "image": item.get("image"),
                         "mcap": float(item.get("market_cap") or 0),
                         "volume": float(item.get("total_volume") or 0)}
             time.sleep(1.5)
@@ -322,6 +327,7 @@ def analyze(row, btc_return, intel):
         "squeeze": squeezed, "vs_btc_4h": round(relative, 2),
         "trend_4h": trend_4h, "rsi": round(rsi_value, 1),
         "reasons": reasons,
+        "logo_url": (intel["market"].get(tag_name(symbol)) or {}).get("image"),
         "chart_closes": closes[-64:],
         "updated": datetime.now(timezone.utc).isoformat()
     }
@@ -352,86 +358,389 @@ def hsv(hue, sat, val):
     return tuple(int(c * 255) for c in colorsys.hsv_to_rgb(hue % 1.0, sat, val))
 
 
+def mix(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def fetch_logo(url):
+    if not url:
+        return None
+    try:
+        response = SESSION.get(url, timeout=15)
+        response.raise_for_status()
+        return Image.open(BytesIO(response.content)).convert("RGBA")
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------
+# Premium poster: 8 color themes x random element sets. Consecutive posts
+# always use different themes (see "variety" counter in main()).
+# ---------------------------------------------------------
+THEMES = [
+    dict(bg=((12, 8, 46), (6, 34, 52)), acc=((120, 255, 110), (255, 200, 70), (90, 230, 255), (190, 110, 255)),
+         up=(80, 255, 140), down=(255, 90, 110), metal=((255, 238, 160), (178, 118, 22)), face=((150, 70, 255), (60, 120, 255))),
+    dict(bg=((6, 10, 48), (36, 8, 64)), acc=((70, 230, 255), (255, 80, 170), (150, 120, 255), (255, 230, 90)),
+         up=(70, 240, 255), down=(255, 80, 150), metal=((244, 250, 255), (110, 130, 165)), face=((0, 170, 255), (140, 60, 255))),
+    dict(bg=((46, 8, 30), (60, 20, 8)), acc=((255, 150, 60), (255, 80, 120), (255, 220, 90), (190, 90, 255)),
+         up=(255, 210, 80), down=(255, 70, 110), metal=((255, 222, 196), (176, 92, 72)), face=((255, 80, 100), (255, 150, 40))),
+    dict(bg=((4, 34, 30), (6, 20, 46)), acc=((60, 255, 170), (255, 215, 90), (70, 200, 255), (170, 255, 90)),
+         up=(60, 255, 170), down=(255, 100, 100), metal=((255, 238, 160), (178, 118, 22)), face=((0, 180, 115), (20, 120, 210))),
+    dict(bg=((6, 22, 50), (10, 44, 64)), acc=((120, 240, 255), (190, 200, 255), (255, 255, 255), (120, 255, 220)),
+         up=(120, 255, 230), down=(255, 120, 160), metal=((240, 250, 255), (100, 140, 180)), face=((40, 150, 255), (80, 230, 230))),
+    dict(bg=((44, 6, 20), (16, 10, 46)), acc=((255, 90, 90), (255, 200, 80), (255, 120, 200), (120, 200, 255)),
+         up=(120, 255, 160), down=(255, 90, 90), metal=((255, 232, 150), (170, 110, 24)), face=((225, 30, 90), (130, 30, 170))),
+    dict(bg=((26, 8, 56), (52, 10, 64)), acc=((230, 120, 255), (120, 200, 255), (255, 215, 110), (120, 255, 190)),
+         up=(150, 255, 200), down=(255, 100, 170), metal=((252, 238, 255), (136, 104, 176)), face=((175, 60, 255), (255, 80, 200))),
+    dict(bg=((8, 32, 18), (34, 32, 6)), acc=((190, 255, 70), (70, 255, 200), (255, 200, 60), (120, 170, 255)),
+         up=(190, 255, 80), down=(255, 110, 90), metal=((255, 208, 146), (144, 84, 32)), face=((70, 180, 40), (0, 160, 160))),
+]
+
+
+def glow_layer(image, painter, blur=14, boost=1.0):
+    """painter(draw) draws on a transparent layer; result = glow + crisp copy."""
+    w, h = image.size
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    painter(ImageDraw.Draw(layer))
+    if blur:
+        halo = layer.filter(ImageFilter.GaussianBlur(blur))
+        if boost != 1.0:
+            halo.putalpha(halo.getchannel("A").point(lambda v: min(255, int(v * boost))))
+        image.alpha_composite(halo)
+    image.alpha_composite(layer)
+
+
+def aa_paste(image, size, painter, pos, angle=0, S=3, shrink=1.0):
+    """Draw an element at S x scale on its own canvas, rotate, shrink, paste."""
+    w, h = size
+    layer = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    painter(ImageDraw.Draw(layer), S)
+    if angle:
+        layer = layer.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+    layer = layer.resize((int(layer.width * shrink / S), int(layer.height * shrink / S)), Image.Resampling.LANCZOS)
+    padded = Image.new("RGBA", (layer.width + 120, layer.height + 120), (0, 0, 0, 0))
+    padded.alpha_composite(layer, (60, 60))
+    layer = padded
+    halo = layer.filter(ImageFilter.GaussianBlur(18))
+    x, y = pos[0] - layer.width // 2, pos[1] - layer.height // 2
+    image.alpha_composite(halo, (x, y))
+    image.alpha_composite(layer, (x, y))
+
+
+def el_rocket(image, x, y, scale, th, rng):
+    a, b = th["acc"][rng.randint(0, 3)], th["acc"][rng.randint(0, 3)]
+    def paint(d, S):
+        s = lambda *v: tuple(int(i * S) for i in v)
+        d.polygon([s(105, 420), s(150, 600), s(195, 420)], fill=(255, 140, 40, 255))
+        d.polygon([s(122, 420), s(150, 540), s(178, 420)], fill=(255, 220, 80, 255))
+        d.polygon([s(136, 420), s(150, 480), s(164, 420)], fill=(255, 255, 240, 255))
+        d.polygon([s(92, 320), s(30, 440), s(108, 420)], fill=b + (255,))
+        d.polygon([s(208, 320), s(270, 440), s(192, 420)], fill=b + (255,))
+        body = Image.new("L", (300 * S, 600 * S), 0)
+        ImageDraw.Draw(body).ellipse(s(88, 40, 212, 440), fill=255)
+        base = Image.new("RGBA", body.size, (238, 242, 255, 255))
+        bd = ImageDraw.Draw(base)
+        bd.rectangle(s(0, 0, 300, 190), fill=a + (255,))
+        bd.rectangle(s(0, 335, 300, 358), fill=b + (255,))
+        shade = Image.new("RGBA", base.size, (0, 0, 0, 0))
+        ImageDraw.Draw(shade).rectangle(s(150, 0, 300, 600), fill=(0, 0, 40, 55))
+        base.alpha_composite(shade)
+        base.putalpha(body)
+        d._image.alpha_composite(base)
+        d.ellipse(s(112, 214, 188, 290), fill=(255, 235, 170, 255))
+        d.ellipse(s(120, 222, 180, 282), fill=(60, 200, 255, 255))
+        d.ellipse(s(130, 230, 150, 250), fill=(255, 255, 255, 160))
+    aa_paste(image, (300, 600), paint, (x, y), angle=-32, shrink=0.62)
+    # rescale handled by caller via 'scale' (kept for API symmetry)
+
+
+def el_candles(image, x, y, scale, th, rng):
+    n = rng.randint(6, 8)
+    def paint(draw):
+        px, base = x - n * 15 * scale, y + 90 * scale
+        for i in range(n):
+            up = rng.random() > 0.3
+            col = th["up"] if up else th["down"]
+            mid = base - i * 18 * scale - rng.randint(0, 30) * scale
+            body = rng.randint(24, 60) * scale
+            cx = px + i * 30 * scale
+            draw.line((cx, mid - body - 22 * scale, cx, mid + 22 * scale), fill=col + (255,), width=int(4 * scale))
+            draw.rounded_rectangle((cx - 9 * scale, mid - body, cx + 9 * scale, mid), radius=3, fill=col + (255,))
+    glow_layer(image, paint, blur=10, boost=1.4)
+
+
+def el_arrows(image, x, y, scale, th, rng):
+    col = th["up"]
+    pts = [(x - 110 * scale, y + 90 * scale)]
+    for i in range(1, 6):
+        pts.append((pts[-1][0] + 42 * scale, pts[-1][1] - (30 if i % 2 else -6) * scale - rng.randint(0, 14) * scale))
+    def paint(d):
+        d.line(pts, fill=col + (255,), width=int(9 * scale), joint="curve")
+        (x1, y1), (x0, y0) = pts[-1], pts[-2]
+        d.polygon([(x1 + 34 * scale, y1 - 34 * scale), (x1 - 14 * scale, y1 - 14 * scale), (x1 + 12 * scale, y1 + 12 * scale)], fill=col + (255,))
+    glow_layer(image, paint, blur=9, boost=1.3)
+
+
+def el_gem(image, x, y, scale, th, rng):
+    col = th["acc"][rng.randint(0, 3)]
+    r = 48 * scale
+    light, dark = mix(col, (255, 255, 255), 0.55), mix(col, (0, 0, 0), 0.45)
+    def paint(d, S):
+        c = lambda dx, dy: ((r + dx * r) * S, (r + dy * r) * S)
+        d.polygon([c(-.8, -.35), c(-.45, -.8), c(.45, -.8), c(.8, -.35)], fill=light + (255,))
+        d.polygon([c(-.8, -.35), c(.8, -.35), c(0, .9)], fill=col + (255,))
+        d.polygon([c(-.8, -.35), c(-.2, -.35), c(0, .9)], fill=dark + (255,))
+        d.polygon([c(-.45, -.8), c(0, -.35), c(-.2, -.35), c(-.8, -.35)], fill=(255, 255, 255, 140))
+        d.polygon([c(.45, -.8), c(0, -.35), c(.8, -.35)], fill=mix(col, (255, 255, 255), 0.25) + (255,))
+    aa_paste(image, (int(r * 2), int(r * 2)), paint, (int(x), int(y)), angle=rng.randint(-25, 25), S=4)
+
+
+def el_minicoin(image, x, y, scale, th, rng):
+    r = int(40 * scale)
+    def paint(d, S):
+        d.ellipse((0, 0, 2 * r * S, 2 * r * S), fill=th["metal"][1] + (255,))
+        d.ellipse((3 * S, 3 * S, (2 * r - 3) * S, (2 * r - 3) * S), fill=th["metal"][0] + (255,))
+        d.ellipse((10 * S, 10 * S, (2 * r - 10) * S, (2 * r - 10) * S), fill=mix(th["metal"][0], th["metal"][1], 0.35) + (255,))
+        d.ellipse((18 * S, 18 * S, (2 * r - 18) * S, (2 * r - 18) * S), outline=th["metal"][0] + (255,), width=3 * S)
+    aa_paste(image, (2 * r, 2 * r), paint, (int(x), int(y)), angle=0, S=4)
+
+
+def el_bolt(image, x, y, scale, th, rng):
+    col = th["acc"][1]
+    pts = [(0, -60), (-28, 6), (-4, 6), (-18, 60), (30, -10), (4, -10), (22, -60)]
+    def paint(d):
+        d.polygon([(x + px * scale, y + py * scale) for px, py in pts], fill=col + (255,))
+    glow_layer(image, paint, blur=12, boost=1.5)
+
+
+def el_star(image, x, y, scale, th, rng):
+    r = 20 * scale
+    col = (255, 255, 255)
+    def paint(d):
+        k = 0.22
+        d.polygon([(x, y - r), (x + r * k, y - r * k), (x + r, y), (x + r * k, y + r * k),
+                   (x, y + r), (x - r * k, y + r * k), (x - r, y), (x - r * k, y - r * k)], fill=col + (255,))
+    glow_layer(image, paint, blur=8, boost=1.6)
+
+
+def ribbon_waves(image, th, rng):
+    w, h = image.size
+    for i in range(4):
+        col = th["acc"][i % 4]
+        base = rng.randint(330, 560)
+        amp, freq, phase = rng.randint(30, 80), rng.uniform(0.004, 0.009), rng.uniform(0, 6.28)
+        def paint(d, col=col, base=base, amp=amp, freq=freq, phase=phase):
+            for t in range(3):
+                pts = [(x, base + t * 11 + amp * math.sin(x * freq + phase + t * 0.5)
+                        + 0.25 * amp * math.sin(x * freq * 2.3)) for x in range(0, w + 8, 8)]
+                d.line(pts, fill=col + (150 - t * 40,), width=5 - t, joint="curve")
+        glow_layer(image, paint, blur=9, boost=1.2)
+
+
+def background(size, th, rng):
+    c1, c2 = th["bg"]
+    base = Image.linear_gradient("L").resize((size, size))
+    image = ImageOps.colorize(base, c1, c2).convert("RGBA")
+    orbs = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    od = ImageDraw.Draw(orbs)
+    for i in range(6):
+        x, y, r = rng.randint(0, size), rng.randint(0, size), rng.randint(140, 300)
+        od.ellipse((x - r, y - r, x + r, y + r), fill=th["acc"][i % 4] + (70,))
+    image.alpha_composite(orbs.filter(ImageFilter.GaussianBlur(90)))
+    grid = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(grid)
+    style = rng.choice(("square", "floor", "dots"))
+    if style == "square":
+        for i in range(0, size, 54):
+            gd.line((i, 0, i, size), fill=(255, 255, 255, 14))
+            gd.line((0, i, size, i), fill=(255, 255, 255, 14))
+    elif style == "floor":
+        horizon = 640
+        for i in range(-12, 13):
+            gd.line((540 + i * 40, horizon, 540 + i * 190, size), fill=(255, 255, 255, 22))
+        for k in range(1, 9):
+            y = horizon + (k / 8) ** 2 * (size - horizon)
+            gd.line((0, y, size, y), fill=(255, 255, 255, 22))
+    else:
+        for x in range(30, size, 46):
+            for y in range(30, size, 46):
+                gd.ellipse((x, y, x + 3, y + 3), fill=(255, 255, 255, 40))
+    image.alpha_composite(grid)
+    bokeh = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(bokeh)
+    for _ in range(26):
+        x, y, r = rng.randint(0, size), rng.randint(0, size), rng.randint(8, 34)
+        bd.ellipse((x - r, y - r, x + r, y + r), fill=rng.choice(th["acc"]) + (rng.randint(25, 70),))
+    image.alpha_composite(bokeh.filter(ImageFilter.GaussianBlur(5)))
+    return image
+
+
+def draw_coin(image, cx, cy, radius, th, logo, letters, font):
+    S, pad = 4, 70
+    d = (radius + pad) * 2
+    canvas = Image.new("RGBA", (d * S, d * S), (0, 0, 0, 0))
+    c = ImageDraw.Draw(canvas)
+    mid, R = d * S // 2, radius * S
+    light, dark = th["metal"]
+    f1, f2 = th["face"]
+    thick = int(R * 0.07)
+    c.ellipse((mid - R + thick, mid - R + thick * 2, mid + R + thick, mid + R + thick * 2), fill=mix(dark, (0, 0, 0), 0.45))   # coin edge
+    for i in range(60):                                                                    # metal rim
+        t = i / 59
+        r = int(R * (1 - t * 0.9))
+        off = int(R * 0.18 * t)
+        c.ellipse((mid - r - off, mid - r - off, mid + r - off, mid + r - off), fill=mix(dark, light, t ** 0.7))
+    rim = int(R * 0.86)
+    c.ellipse((mid - rim, mid - rim, mid + rim, mid + rim), fill=mix(dark, (0, 0, 0), 0.35))
+    ring = int(R * 0.81)
+    c.ellipse((mid - ring, mid - ring, mid + ring, mid + ring), fill=th["acc"][2])              # neon ring
+    face = int(R * 0.76)
+    for i in range(50):                                                                    # face gradient
+        t = i / 49
+        r = int(face * (1 - t * 0.95))
+        off = int(face * 0.20 * t)
+        c.ellipse((mid - r - off, mid - r - off, mid + r - off, mid + r - off), fill=mix(f2, f1, t) if t < .5 else mix(f1, mix(f1, (255, 255, 255), .5), (t - .5) * 2))
+    if logo is not None:
+        plate = int(R * 0.54)
+        c.ellipse((mid - plate, mid - plate, mid + plate, mid + plate), fill=(255, 255, 255, 255))
+        side = int(plate * 1.6)
+        fitted = ImageOps.contain(logo, (side, side), Image.Resampling.LANCZOS)
+        canvas.alpha_composite(fitted, (mid - fitted.width // 2, mid - fitted.height // 2))
+    else:
+        text, size = letters[:5], int(R * 0.62)
+        big = ImageFont.truetype(font.path, size)
+        while size > 24 and c.textlength(text, font=big) > face * 1.5:
+            size -= 8
+            big = ImageFont.truetype(font.path, size)
+        c.text((mid + 6, mid + 10), text, font=big, fill=(20, 10, 70, 150), anchor="mm")
+        c.text((mid, mid), text, font=big, fill=(255, 255, 255, 255), anchor="mm")
+    gloss = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(gloss).ellipse((mid - R * 0.9, mid - R * 1.15, mid + R * 0.3, mid - R * 0.1), fill=(255, 255, 255, 46))
+    clip = Image.new("L", canvas.size, 0)
+    ImageDraw.Draw(clip).ellipse((mid - R, mid - R, mid + R, mid + R), fill=255)
+    gloss.putalpha(ImageChops.multiply(gloss.getchannel("A"), clip))
+    canvas.alpha_composite(gloss)
+    coin = canvas.resize((d, d), Image.Resampling.LANCZOS)
+    w, h = image.size
+    halo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(halo).ellipse((cx - radius - 20, cy - radius - 20, cx + radius + 20, cy + radius + 20), fill=th["acc"][0] + (190,))
+    image.alpha_composite(halo.filter(ImageFilter.GaussianBlur(60)))
+    image.alpha_composite(coin, (cx - d // 2, cy - d // 2))
+
+
+def outlined_name(image, center, text, font, th):
+    w, h = image.size
+    inner = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(inner).text(center, text, font=font, fill=255, anchor="mm")
+    outer = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(outer).text(center, text, font=font, fill=255, anchor="mm", stroke_width=11)
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    shadow.putalpha(ImageChops.offset(outer, 0, 12).filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .75)))
+    image.alpha_composite(shadow)
+    halo = Image.new("RGBA", (w, h), th["acc"][0] + (0,))
+    halo.putalpha(outer.filter(ImageFilter.GaussianBlur(26)).point(lambda v: min(255, int(v * 1.5))))
+    image.alpha_composite(halo)
+    x0, y0, x1, y1 = outer.getbbox()
+    rim = ImageOps.colorize(Image.linear_gradient("L").resize((x1 - x0, y1 - y0)), th["metal"][0], th["metal"][1]).convert("RGBA")
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0)); layer.paste(rim, (x0, y0)); layer.putalpha(outer)
+    image.alpha_composite(layer)
+    ix0, iy0, ix1, iy1 = inner.getbbox()
+    fill = ImageOps.colorize(Image.linear_gradient("L").resize((ix1 - ix0, iy1 - iy0)), (255, 255, 255), (206, 214, 255)).convert("RGBA")
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0)); layer.paste(fill, (ix0, iy0)); layer.putalpha(inner)
+    image.alpha_composite(layer)
+
+
 def make_image(signal, filename):
-    """1080x1080 poster. Colors are unique per coin and change daily."""
     CHARTS.mkdir(parents=True, exist_ok=True)
     size = 1080
     coin = tag_name(signal["symbol"])
-    seed = hashlib.sha256(
-        (coin + datetime.now(timezone.utc).strftime("%Y%m%d")).encode()).digest()
-    hue = seed[0] / 255
+    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    variety = int(signal.get("variety", 0) or 0)
+    seed = hashlib.sha256(f"{coin}|{signal['status']}|{day}|{variety}".encode()).digest()
+    rng = random.Random(seed)
+    th = THEMES[(variety * 3 + seed[0]) % len(THEMES)]   # step 3 never repeats back-to-back
 
-    # Four-corner gradient
-    grad = Image.new("RGB", (2, 2))
-    grad.putpixel((0, 0), hsv(hue, 0.85, 0.55))
-    grad.putpixel((1, 0), hsv(hue + 0.16, 0.90, 0.60))
-    grad.putpixel((0, 1), hsv(hue - 0.18, 0.85, 0.30))
-    grad.putpixel((1, 1), hsv(hue + 0.38, 0.85, 0.38))
-    image = grad.resize((size, size), Image.Resampling.BICUBIC).convert("RGBA")
+    image = background(size, th, rng)
+    ribbon_waves(image, th, rng)
 
-    # Soft glowing orbs
-    glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    g = ImageDraw.Draw(glow)
-    for i in range(6):
-        x, y = seed[1+i] * 4, seed[7+i] * 4
-        r = 90 + seed[13+i] // 2
-        g.ellipse((x-r, y-r, x+r, y+r), fill=hsv(hue + i * 0.17, 0.75, 1.0) + (135,))
-    image.alpha_composite(glow.filter(ImageFilter.GaussianBlur(65)))
+    # Random element set: different every post.
+    left = rng.choice((el_candles, el_gem, el_minicoin, el_arrows))
+    right = rng.choice((el_rocket, el_rocket, el_arrows, el_bolt))
+    extras = rng.sample((el_gem, el_minicoin, el_star, el_star, el_bolt), 3)
+    if right is left:
+        left = el_candles
+    left(image, 200, 650, 1.0, th, rng)
+    right(image, 880, 640, 1.0, th, rng)
+    for fn, (ex, ey) in zip(extras, ((235, 330), (850, 300), (500, 215))):
+        fn(image, ex + rng.randint(-25, 25), ey + rng.randint(-25, 25), 0.8, th, rng)
+    for _ in range(40):
+        ImageDraw.Draw(image).ellipse(((x := rng.randint(40, 1040)) , (y := rng.randint(40, 1040)), x + 3, y + 3),
+                                      fill=(255, 255, 255, rng.randint(70, 200)))
 
-    panel = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    p = ImageDraw.Draw(panel)
-    p.rounded_rectangle((45, 45, 1035, 1035), radius=48, fill=(8, 8, 25, 105),
-                        outline=(255, 255, 255, 120), width=3)
-    image.alpha_composite(panel)
+    draw_coin(image, 540, 360, 178, th, fetch_logo(signal.get("logo_url")), coin, load_font(120))
+
+    # border + label + brand
+    border = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(border).rounded_rectangle((28, 28, 1052, 1052), radius=50, outline=th["acc"][2] + (200,), width=4)
+    image.alpha_composite(border.filter(ImageFilter.GaussianBlur(6)))
+    image.alpha_composite(border)
     draw = ImageDraw.Draw(image)
 
-    white, soft = (255, 255, 255), (225, 228, 245)
-    accent = hsv(hue + 0.13, 0.55, 1.0)
-
-    def center(y, text, font, fill=white):
-        draw.text((size / 2, y), text, font=font, fill=fill, anchor="mm")
-
-    label = {"CONFIRMED": "BREAKOUT ALERT", "MOMENTUM": "MOMENTUM RUN",
-             "CATALYST": "CATALYST WATCH"}.get(signal["status"], "EARLY WATCH")
-    font = load_font(38)
-    half = draw.textlength(label, font=font) / 2 + 40
-    draw.rounded_rectangle((540-half, 82, 540+half, 156), radius=37, fill=accent)
-    center(119, label, font, (20, 16, 45))
-
-    # Coin medallion
-    for radius, color in ((178, hsv(hue + 0.13, 0.7, 1.0)),
-                          (160, white), (146, hsv(hue + 0.55, 0.75, 0.85))):
-        draw.ellipse((540-radius, 362-radius, 540+radius, 362+radius), fill=color)
-    center(362, coin[:6], fit_font(draw, coin[:6], 245, 100))
+    status = signal["status"]
+    label = {"CONFIRMED": "Breakout Alert", "MOMENTUM": "Momentum Run",
+             "CATALYST": "Catalyst Watch"}.get(status, "Early Watch")
+    lf = load_font(42)
+    lw = draw.textlength(label, font=lf) + 100
+    glow_layer(image, lambda d: d.rounded_rectangle((70, 70, 70 + lw, 150), radius=40, fill=th["acc"][0] + (255,)), blur=14)
+    draw = ImageDraw.Draw(image)
+    draw.text((70 + lw / 2, 110), label, font=lf, fill=(12, 16, 36), anchor="mm")
+    brand = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(brand).rounded_rectangle((770, 72, 1010, 148), radius=22, fill=(10, 16, 40, 200),
+                                            outline=th["acc"][2] + (255,), width=3)
+    image.alpha_composite(brand)
+    draw = ImageDraw.Draw(image)
+    draw.polygon([(802, 100), (818, 88), (834, 100), (818, 124)], fill=th["acc"][2])
+    draw.text((850, 110), "GEM EYE", font=load_font(30), fill=(255, 255, 255), anchor="lm")
 
     name = "$" + coin
-    name_font = fit_font(draw, name, 900, 148)
-    draw.text((546, 621), name, font=name_font, fill=(0, 0, 0), anchor="mm")
-    center(615, name, name_font)
+    outlined_name(image, (540, 640), name, fit_font(draw, name, 820, 170), th)
+    draw = ImageDraw.Draw(image)
 
-    # Real 15m closes (last 16 hours)
     closes = signal.get("chart_closes") or []
     if len(closes) > 1:
         low, high = min(closes), max(closes)
         span = max(high - low, 1e-12)
-        points = [(105 + i * 870 / (len(closes) - 1), 815 - (v - low) / span * 100)
-                  for i, v in enumerate(closes)]
-        draw.line(points, fill=accent, width=8, joint="curve")
-        x, y = points[-1]
-        draw.ellipse((x-12, y-12, x+12, y+12), fill=white)
+        pts = [(90 + i * 900 / (len(closes) - 1), 905 - (v - low) / span * 120) for i, v in enumerate(closes)]
+        col = th["up"]
+        if rng.random() < 0.5:
+            glow_layer(image, lambda d: d.line(pts, fill=col + (255,), width=7, joint="curve"), blur=9, boost=1.4)
+            area = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+            ImageDraw.Draw(area).polygon(pts + [(990, 920), (90, 920)], fill=col + (50,))
+            image.alpha_composite(area)
+        else:
+            def bars(d):
+                for i, (px, py) in enumerate(pts[::2]):
+                    d.rounded_rectangle((px - 6, py, px + 6, 920), radius=5, fill=col + (200,))
+            glow_layer(image, bars, blur=8)
+        draw = ImageDraw.Draw(image)
+        x, y = pts[-1]
+        draw.ellipse((x - 12, y - 12, x + 12, y + 12), fill=(255, 255, 255), outline=col, width=5)
 
-    stats = (("SCORE", f"{signal['score']}/100"),
-             ("24H", f"{signal['change_24h_pct']:+.2f}%"),
-             ("VOLUME", f"{signal['volume_ratio']:.1f}x"),
-             ("BUYERS", f"{signal['buy_ratio'] * 100:.0f}%"))
-    for i, (title, value) in enumerate(stats):
-        left = 80 + i * 235
-        draw.rounded_rectangle((left, 852, left + 215, 965), radius=26, fill=white)
-        draw.text((left + 107, 882), title, font=load_font(23), fill=(95, 90, 130), anchor="mm")
-        draw.text((left + 107, 928), value, font=fit_font(draw, value, 195, 40),
-                  fill=(25, 20, 55), anchor="mm")
-    center(1003, "GEM EYE  •  Binance Spot  •  Not financial advice",
-           load_font(23, bold=False), soft)
+    change = signal["change_24h_pct"]
+    stats = (("SCORE", f"{signal['score']}/100", th["acc"][1], (255, 255, 255)),
+             ("24H", f"{change:+.2f}%", th["up"] if change >= 0 else th["down"], th["up"] if change >= 0 else th["down"]),
+             ("VOLUME", f"{signal['volume_ratio']:.1f}x", th["acc"][2], (255, 255, 255)),
+             ("BUYERS", f"{signal['buy_ratio'] * 100:.0f}%", th["acc"][3], (255, 255, 255)))
+    for i, (title, value, edge, vcol) in enumerate(stats):
+        left_x = 62 + i * 245
+        glow_layer(image, lambda d, lx=left_x, e=edge: d.rounded_rectangle((lx, 935, lx + 226, 1020), radius=22, outline=e + (255,), width=4), blur=8)
+        card = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        ImageDraw.Draw(card).rounded_rectangle((left_x + 3, 938, left_x + 223, 1017), radius=20, fill=(8, 12, 34, 175))
+        image.alpha_composite(card)
+        draw = ImageDraw.Draw(image)
+        draw.text((left_x + 113, 958), title, font=load_font(20), fill=edge, anchor="mm")
+        draw.text((left_x + 113, 995), value, font=fit_font(draw, value, 196, 40), fill=vcol, anchor="mm")
+    draw.text((540, 1040), "Research only  •  Not financial advice", font=load_font(17, bold=False), fill=(200, 205, 230), anchor="mm")
     image.convert("RGB").save(filename, format="PNG")
 
 
@@ -569,6 +878,19 @@ def update_outcomes(state):
     PERF.write_text(json.dumps(summary, indent=2))
 
 
+def worth_reposting(signal, state):
+    """A coin is posted again within 24h only if something genuinely new appears:
+    a new stage (e.g. PRE-PUMP -> CONFIRMED / MOMENTUM) or a new catalyst reason."""
+    last = state["last_posted"].get(signal["symbol"])
+    if not last:
+        return True
+    if time.time() - last["time"] >= 24 * 3600:
+        return True
+    if signal["status"] != last["status"]:
+        return True
+    return bool(set(signal.get("reasons") or []) - set(last.get("reasons") or []))
+
+
 def image_for(signal):
     path = CHARTS / (signal["symbol"] + "_" + signal["status"] + ".png")
     make_image(signal, path)
@@ -678,6 +1000,8 @@ def main():
         if state["alerted"].get(key) == today:
             continue
         state["alerted"][key] = today
+        signal["variety"] = state["image_counter"]
+        state["image_counter"] += 1
         state["outcomes"].append({
             "symbol": signal["symbol"], "status": signal["status"],
             "time_ms": int(time.time() * 1000), "price": signal["price"],
@@ -701,14 +1025,19 @@ def main():
         if posted >= remaining:
             break
         key = signal["symbol"] + "|" + signal["status"]
-        if state["square_sent"].get(key) == today:
+        if not worth_reposting(signal, state):
             continue
-        if last_post_epoch and time.time() - last_post_epoch < POST_COOLDOWN_SECONDS:
+        if posted == 0 and last_post_epoch and time.time() - last_post_epoch < POST_COOLDOWN_SECONDS:
             print("Post cooldown active; stop posting this scan")
             break
+        if posted > 0:
+            time.sleep(POST_GAP_SECONDS)
         try:
             if publish_one(signal, results):
                 state["square_sent"][key] = today
+                state["last_posted"][signal["symbol"]] = {
+                    "time": time.time(), "status": signal["status"],
+                    "reasons": signal.get("reasons") or []}
                 state["square_count"] += 1
                 posted += 1
                 last_post_epoch = time.time()
@@ -717,6 +1046,8 @@ def main():
         except Exception as exc:
             print("Post error", key, str(exc)[:180])
 
+    state["last_posted"] = {k: v for k, v in state["last_posted"].items()
+                            if time.time() - v["time"] < 48 * 3600}
     update_outcomes(state)
     state["outcomes"] = state["outcomes"][-1000:]
 

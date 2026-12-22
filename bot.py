@@ -1,5 +1,6 @@
 import os
 import json
+import re
 import colorsys
 import hashlib
 import time
@@ -38,6 +39,8 @@ MIN_VOLUME_RATIO = 1.5                  # last 3 closed 15m candles vs previous 
 MIN_BUY_RATIO = 0.55                    # taker buy share
 MAX_RESISTANCE_DIST = 3.0               # % below resistance
 SQUEEZE_FACTOR = 0.75
+SCAN_CHANGE_MAX = 40.0                  # widest 24h gain that is still scanned
+CATALYST_VOL_MCAP = 0.30                # 24h volume / market cap
 
 # Exact tokenized-stock / BSTOCK symbols supplied by the user.
 BSTOCK_BLOCKLIST = {
@@ -53,7 +56,7 @@ BSTOCK_BLOCKLIST = {
     "MSFTB", "MSTRB", "MUB", "MUUB", "MVLLB", "NBISB", "NFLXB",
     "NOKB", "NVDAB", "ORCLB", "PDDB", "PENGB", "PLTRB", "PYPLB",
     "QCOMB", "QNTB", "QQQB", "RDDTB", "RKLBB", "SECZB", "SHAZB",
-    "SKHYB", "SKUUB", "SMCIB", "SMHB", "SNDKB", "SNXXB", "SOXLB",
+    "SKDDB", "SKHYB", "SKUUB", "SMCIB", "SMHB", "SNDKB", "SNXXB", "SOXLB",
     "SOXSB", "SPCXB", "SPYB", "SQQQB", "STXB", "TENCENTB", "TMFB",
     "TQQQB", "TSLAB", "TSMB", "TTWOB", "USARB", "USDEB", "UVXYB",
     "VSTB", "WDCB", "WENB", "XIAOMIB", "ZMB"
@@ -63,7 +66,7 @@ BSTOCK_BLOCKLIST = {
 STABLECOINS = {
     "USDT", "USDC", "BUSD", "FDUSD", "TUSD", "DAI", "USDE",
     "USDS", "USDP", "USDD", "PYUSD", "USTC", "FRAX", "USDX",
-    "EURC", "EURI", "AEUR", "USDS", "GUSD", "LUSD", "SUSD",
+    "EURC", "EURI", "AEUR", "XUSD", "USDS", "GUSD", "LUSD", "SUSD",
     "USDX", "USD1", "RLUSD", "USDY", "USDTB"
 }
 QUOTE_ASSETS = ("USDT", "USDC", "FDUSD", "BUSD", "TUSD", "BTC", "ETH", "BNB")
@@ -180,7 +183,68 @@ def is_squeezed(highs, lows):
     return recent < older * SQUEEZE_FACTOR
 
 
-def analyze(row, btc_return):
+def is_stable_like(row):
+    """Catches new stablecoins by behaviour: ~$1 price and almost no movement."""
+    try:
+        last = float(row.get("lastPrice", 0))
+        high, low = float(row.get("highPrice", 0)), float(row.get("lowPrice", 0))
+    except (TypeError, ValueError):
+        return False
+    return 0.95 <= last <= 1.05 and low > 0 and (high - low) / low < 0.01
+
+
+def get_intel():
+    """Free 'reason to pump' data. Every source may fail; the scan still works."""
+    intel = {"market": {}, "trending": set(), "listings": set()}
+    try:
+        for page in (1, 2, 3, 4):
+            rows = api("https://api.coingecko.com/api/v3/coins/markets", {
+                "vs_currency": "usd", "order": "market_cap_desc",
+                "per_page": 250, "page": page}) or []
+            for item in rows:
+                symbol = str(item.get("symbol", "")).upper()
+                if symbol and symbol not in intel["market"]:
+                    intel["market"][symbol] = {
+                        "mcap": float(item.get("market_cap") or 0),
+                        "volume": float(item.get("total_volume") or 0)}
+            time.sleep(1.5)
+    except Exception as exc:
+        print("CoinGecko markets unavailable:", str(exc)[:100])
+    try:
+        data = api("https://api.coingecko.com/api/v3/search/trending") or {}
+        for entry in data.get("coins", []):
+            intel["trending"].add(str(entry["item"]["symbol"]).upper())
+    except Exception as exc:
+        print("CoinGecko trending unavailable:", str(exc)[:100])
+    try:
+        data = api("https://www.binance.com/bapi/composite/v1/public/cms/article/list/query",
+                   {"type": 1, "catalogId": 48, "pageNo": 1, "pageSize": 20}) or {}
+        for article in data["data"]["catalogs"][0]["articles"]:
+            title = article.get("title", "")
+            if re.search(r"list|airdrop|launch|seed tag|monitoring", title, re.I):
+                intel["listings"].update(re.findall(r"\(([A-Z0-9]{2,12})\)", title))
+    except Exception as exc:
+        print("Binance announcements unavailable:", str(exc)[:100])
+    print("Intel | market:", len(intel["market"]), "| trending:",
+          len(intel["trending"]), "| announcements:", len(intel["listings"]))
+    return intel
+
+
+def find_reasons(coin, intel):
+    reasons = []
+    info = intel["market"].get(coin)
+    if info and info["mcap"] > 0:
+        ratio = info["volume"] / info["mcap"]
+        if ratio >= CATALYST_VOL_MCAP:
+            reasons.append(f"24h volume is {ratio * 100:.0f}% of market cap")
+    if coin in intel["trending"]:
+        reasons.append("trending on CoinGecko")
+    if coin in intel["listings"]:
+        reasons.append("recent Binance announcement")
+    return reasons
+
+
+def analyze(row, btc_return, intel):
     symbol = row["symbol"]
     change = float(row["priceChangePercent"])
     quote_volume = float(row["quoteVolume"])
@@ -203,15 +267,14 @@ def analyze(row, btc_return):
     buy_ratio = (sum(float(x[9]) for x in m15[-3:]) / recent_total
                  if recent_total else 0.0)
 
-    resistance = max(highs[-49:-1])          # before the latest closed candle
+    # Cheap gate: every tier needs some real buying activity right now.
+    if volume_ratio < 1.3 or buy_ratio < 0.52:
+        return None
+
+    resistance = max(highs[-49:-1])
     breakout = price > resistance
     distance = (max(highs[-48:]) - price) / max(highs[-48:]) * 100
-
-    # Cheap gates first: skip the 1h/4h requests for weak coins.
-    if volume_ratio < MIN_VOLUME_RATIO or buy_ratio < MIN_BUY_RATIO:
-        return None
-    if not (breakout or distance <= MAX_RESISTANCE_DIST):
-        return None
+    reasons = find_reasons(tag_name(symbol), intel)
 
     h1 = [float(x[4]) for x in klines(symbol, "1h")]
     h4 = [float(x[4]) for x in klines(symbol, "4h")]
@@ -219,28 +282,34 @@ def analyze(row, btc_return):
         return None
     trend_1h = h1[-1] > ema(h1, 20)
     trend_4h = h4[-1] > ema(h4, 20)
-    if not trend_1h:
-        return None
-
     squeezed = is_squeezed(highs, lows)
     relative = return_4h(m15) - btc_return
     rsi_value = rsi(closes)
 
-    score = round(
+    score = max(0, round(
         min(25, 15 + (volume_ratio - MIN_VOLUME_RATIO) * 8)
         + min(20, 12 + (buy_ratio - MIN_BUY_RATIO) * 100)
         + (20 if squeezed else 0)
         + (15 if relative > 0 else 0)
-        + 10                                   # 1h trend (required above)
+        + (10 if trend_1h else 0)
         + (10 if trend_4h else 0)
-    )
+    ))
 
     status = "REJECTED"
-    if CHANGE_MIN <= change <= CHANGE_MAX and score >= MIN_SCORE and rsi_value <= 75:
-        if breakout and last_volume_ratio >= 1.8 and relative > 0:
-            status = "CONFIRMED"
-        elif not breakout:
-            status = "PRE-PUMP"
+    early = (CHANGE_MIN <= change <= CHANGE_MAX and score >= MIN_SCORE
+             and rsi_value <= 75 and trend_1h
+             and volume_ratio >= MIN_VOLUME_RATIO and buy_ratio >= MIN_BUY_RATIO
+             and (breakout or distance <= MAX_RESISTANCE_DIST))
+    if early and breakout and last_volume_ratio >= 1.8 and relative > 0:
+        status = "CONFIRMED"
+    elif early and not breakout:
+        status = "PRE-PUMP"
+    elif reasons and -3 <= change <= 25 and rsi_value <= 80:
+        status = "CATALYST"
+    elif (CHANGE_MAX < change <= SCAN_CHANGE_MAX and trend_1h and relative > 0
+          and volume_ratio >= MIN_VOLUME_RATIO and buy_ratio >= MIN_BUY_RATIO
+          and rsi_value <= 82 and score >= MIN_SCORE):
+        status = "MOMENTUM"
 
     return {
         "symbol": symbol, "status": status, "score": score,
@@ -252,7 +321,8 @@ def analyze(row, btc_return):
         "distance_pct": round(distance, 2),
         "squeeze": squeezed, "vs_btc_4h": round(relative, 2),
         "trend_4h": trend_4h, "rsi": round(rsi_value, 1),
-        "chart_closes": closes[-64:],          # used for the image only
+        "reasons": reasons,
+        "chart_closes": closes[-64:],
         "updated": datetime.now(timezone.utc).isoformat()
     }
 
@@ -321,7 +391,8 @@ def make_image(signal, filename):
     def center(y, text, font, fill=white):
         draw.text((size / 2, y), text, font=font, fill=fill, anchor="mm")
 
-    label = "BREAKOUT ALERT" if signal["status"] == "CONFIRMED" else "EARLY WATCH"
+    label = {"CONFIRMED": "BREAKOUT ALERT", "MOMENTUM": "MOMENTUM RUN",
+             "CATALYST": "CATALYST WATCH"}.get(signal["status"], "EARLY WATCH")
     font = load_font(38)
     half = draw.textlength(label, font=font) / 2 + 40
     draw.rounded_rectangle((540-half, 82, 540+half, 156), radius=37, fill=accent)
@@ -377,7 +448,9 @@ def build_post_text(signal, companions=None):
     buyers = f"{signal['buy_ratio'] * 100:.0f}%"
     distance = f"{signal['distance_pct']:.1f}%"
 
-    if signal["status"] == "CONFIRMED":
+    status = signal["status"]
+    reason = (signal.get("reasons") or ["unusual activity"])[0]
+    if status == "CONFIRMED":
         openings = [
             f"{coin} just closed above resistance on 15m with {volume} volume.",
             f"Breakout on the radar: {coin} cleared its recent high, buyers at {buyers}.",
@@ -386,6 +459,24 @@ def build_post_text(signal, companions=None):
         questions = ["Can it hold this level on a retest?",
                      "Would you wait for a retest first?"]
         tags = "#Breakout #CryptoAnalysis"
+    elif status == "MOMENTUM":
+        openings = [
+            f"{coin} is already {change} in 24h and volume is still {volume} with buyers at {buyers}.",
+            f"Momentum is still alive in {coin}: {change} today, buyers {buyers}.",
+            f"{coin} keeps attracting volume ({volume}) after a {change} move.",
+        ]
+        questions = ["Chase it, or wait for a pullback?",
+                     "Is this move still early or already crowded?"]
+        tags = "#Momentum #CryptoAnalysis"
+    elif status == "CATALYST":
+        openings = [
+            f"{coin} has a possible catalyst: {reason}.",
+            f"Something is happening in {coin}: {reason}, with {volume} volume.",
+            f"Worth a look: {coin} ({reason}), buyers at {buyers}.",
+        ]
+        questions = ["Is this a real catalyst or just noise?",
+                     "Would you wait for price confirmation?"]
+        tags = "#Catalyst #CryptoAnalysis"
     else:
         openings = [
             f"{coin} is pressing near resistance ({distance} away) with {volume} volume.",
@@ -462,7 +553,7 @@ def update_outcomes(state):
                 item["max_24h"] = round((high / item["price"] - 1) * 100, 2)
 
     summary = {}
-    for status in ("PRE-PUMP", "CONFIRMED"):
+    for status in ("PRE-PUMP", "CONFIRMED", "CATALYST", "MOMENTUM"):
         group = [x for x in state["outcomes"] if x["status"] == status]
         stats = {"signals": len(group)}
         for key in ("r_1h", "r_4h", "r_24h", "max_24h"):
@@ -549,15 +640,17 @@ def main():
         row for row in tickers
         if row.get("symbol") in allowed
         and not is_leveraged(row["symbol"], bases)
+        and not is_stable_like(row)
     ])
     rows = [
         row for row in rows
         if float(row.get("quoteVolume", 0)) >= MIN_QUOTE_VOLUME
-        and CHANGE_MIN <= float(row.get("priceChangePercent", 0)) <= CHANGE_MAX
+        and CHANGE_MIN <= float(row.get("priceChangePercent", 0)) <= SCAN_CHANGE_MAX
         and spread_pct(row) <= MAX_SPREAD_PCT
     ]
     print("Pairs to deep scan:", len(rows))
 
+    intel = get_intel()
     btc = klines("BTCUSDT", "15m")
     if len(btc) < 17:
         raise SystemExit("BTC data unavailable")
@@ -566,7 +659,7 @@ def main():
     results = []
     for index, row in enumerate(rows, 1):
         try:
-            signal = analyze(row, btc_return)
+            signal = analyze(row, btc_return, intel)
             if signal and signal["status"] != "REJECTED":
                 results.append(signal)
         except Exception as exc:
@@ -575,7 +668,8 @@ def main():
             print("Deep scanned", index, "/", len(rows))
 
     # Early signals first, then by score and liquidity.
-    results.sort(key=lambda x: (x["status"] == "PRE-PUMP", x["score"],
+    order = {"PRE-PUMP": 4, "CONFIRMED": 3, "CATALYST": 2, "MOMENTUM": 1}
+    results.sort(key=lambda x: (order.get(x["status"], 0), x["score"],
                                 x["quote_volume_24h"]), reverse=True)
 
     # 1) Record every new signal and alert Telegram immediately (no cooldown).

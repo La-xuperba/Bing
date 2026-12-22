@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T03:23:22.101867+00:00",
+  "updated": "2026-12-22T10:38:29.629245+00:00",
   "watchlist": [
     {
       "symbol": "BTCUSDT",
@@ -1969,19 +1969,20 @@
     },
     {
       "symbol": "JSTUSDT",
-      "status": "REJECTED",
-      "score": 65,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 0.15999,
-      "change_24h_pct": 1.982,
-      "quote_volume_24h": 1077841.430976,
-      "volume_ratio_1h": 0.4,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Ascending triangle candidate",
-      "rsi": 58.19,
-      "updated": "2026-12-21T07:50:10.976975+00:00"
+      "status": "PRE-PUMP",
+      "score": 58,
+      "price": 0.16207,
+      "change_24h_pct": 0.567,
+      "quote_volume_24h": 648179.073975,
+      "volume_ratio": 1.92,
+      "buy_ratio": 0.909,
+      "resistance": 0.16358,
+      "distance_pct": 0.92,
+      "squeeze": false,
+      "vs_btc_4h": -1.13,
+      "trend_4h": true,
+      "rsi": 51.3,
+      "updated": "2026-12-22T10:38:11.504027+00:00"
     },
     {
       "symbol": "CAKEUSDT",
@@ -8832,22 +8833,6 @@
     }
   ],
   "signals": [
-    {
-      "symbol": "ARBUSDT",
-      "status": "REJECTED",
-      "score": 70,
-      "best_timeframe": "4h",
-      "passing_timeframes": [],
-      "price": 0.1114,
-      "change_24h_pct": 3.34,
-      "quote_volume_24h": 8229016.3851,
-      "volume_ratio_1h": 0.51,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 66.39,
-      "updated": "2026-12-20T18:44:37.223283+00:00"
-    },
     {
       "symbol": "HBARUSDT",
       "status": "REJECTED",
@@ -16932,6 +16917,23 @@
       "trend_4h": false,
       "rsi": 73.2,
       "updated": "2026-12-22T03:23:09.755270+00:00"
+    },
+    {
+      "symbol": "JSTUSDT",
+      "status": "PRE-PUMP",
+      "score": 58,
+      "price": 0.16207,
+      "change_24h_pct": 0.567,
+      "quote_volume_24h": 648179.073975,
+      "volume_ratio": 1.92,
+      "buy_ratio": 0.909,
+      "resistance": 0.16358,
+      "distance_pct": 0.92,
+      "squeeze": false,
+      "vs_btc_4h": -1.13,
+      "trend_4h": true,
+      "rsi": 51.3,
+      "updated": "2026-12-22T10:38:11.504027+00:00"
     }
   ]
 }

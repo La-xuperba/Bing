@@ -1968,19 +1968,20 @@
     },
     "JSTUSDT": {
       "symbol": "JSTUSDT",
-      "status": "REJECTED",
-      "score": 65,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 0.15999,
-      "change_24h_pct": 1.982,
-      "quote_volume_24h": 1077841.430976,
-      "volume_ratio_1h": 0.4,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Ascending triangle candidate",
-      "rsi": 58.19,
-      "updated": "2026-12-21T07:50:10.976975+00:00"
+      "status": "PRE-PUMP",
+      "score": 58,
+      "price": 0.16207,
+      "change_24h_pct": 0.567,
+      "quote_volume_24h": 648179.073975,
+      "volume_ratio": 1.92,
+      "buy_ratio": 0.909,
+      "resistance": 0.16358,
+      "distance_pct": 0.92,
+      "squeeze": false,
+      "vs_btc_4h": -1.13,
+      "trend_4h": true,
+      "rsi": 51.3,
+      "updated": "2026-12-22T10:38:11.504027+00:00"
     },
     "CAKEUSDT": {
       "symbol": "CAKEUSDT",
@@ -8831,22 +8832,6 @@
     }
   },
   "signals": [
-    {
-      "symbol": "ARBUSDT",
-      "status": "REJECTED",
-      "score": 70,
-      "best_timeframe": "4h",
-      "passing_timeframes": [],
-      "price": 0.1114,
-      "change_24h_pct": 3.34,
-      "quote_volume_24h": 8229016.3851,
-      "volume_ratio_1h": 0.51,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 66.39,
-      "updated": "2026-12-20T18:44:37.223283+00:00"
-    },
     {
       "symbol": "HBARUSDT",
       "status": "REJECTED",
@@ -16931,6 +16916,23 @@
       "trend_4h": false,
       "rsi": 73.2,
       "updated": "2026-12-22T03:23:09.755270+00:00"
+    },
+    {
+      "symbol": "JSTUSDT",
+      "status": "PRE-PUMP",
+      "score": 58,
+      "price": 0.16207,
+      "change_24h_pct": 0.567,
+      "quote_volume_24h": 648179.073975,
+      "volume_ratio": 1.92,
+      "buy_ratio": 0.909,
+      "resistance": 0.16358,
+      "distance_pct": 0.92,
+      "squeeze": false,
+      "vs_btc_4h": -1.13,
+      "trend_4h": true,
+      "rsi": 51.3,
+      "updated": "2026-12-22T10:38:11.504027+00:00"
     }
   ],
   "sent": {
@@ -17034,13 +17036,14 @@
     "FLASH:ARKUSDT": "2026-12-16-11",
     "FLASH:BARDUSDT": "2026-12-16-11"
   },
-  "last_run": "2026-12-22T03:23:22.101867+00:00",
+  "last_run": "2026-12-22T10:38:29.629245+00:00",
   "square_day": "2026-12-22",
-  "square_count": 1,
+  "square_count": 2,
   "square_sent": {
-    "XUSDUSDT|PRE-PUMP": "2026-12-22"
+    "XUSDUSDT|PRE-PUMP": "2026-12-22",
+    "JSTUSDT|PRE-PUMP": "2026-12-22"
   },
-  "last_post_epoch": 1797909802.099694,
+  "last_post_epoch": 1797935908.1885414,
   "alerted": {
     "XUSDUSDT|PRE-PUMP": "2026-12-22",
     "SXTUSDT|PRE-PUMP": "2026-12-22",
@@ -17048,7 +17051,8 @@
     "PROMUSDT|PRE-PUMP": "2026-12-22",
     "ZILUSDT|PRE-PUMP": "2026-12-22",
     "AAVEUSDT|CONFIRMED": "2026-12-22",
-    "WBTCUSDT|CONFIRMED": "2026-12-22"
+    "WBTCUSDT|CONFIRMED": "2026-12-22",
+    "JSTUSDT|PRE-PUMP": "2026-12-22"
   },
   "outcomes": [
     {
@@ -17073,7 +17077,9 @@
       "volume_ratio": 902.59,
       "buy_ratio": 0.973,
       "squeeze": true,
-      "vs_btc_4h": -1.58
+      "vs_btc_4h": -1.58,
+      "r_1h": 0.0,
+      "r_4h": 0.01
     },
     {
       "symbol": "SXTUSDT",
@@ -17084,7 +17090,9 @@
       "volume_ratio": 2.22,
       "buy_ratio": 0.603,
       "squeeze": true,
-      "vs_btc_4h": 0.37
+      "vs_btc_4h": 0.37,
+      "r_1h": 0.64,
+      "r_4h": -0.32
     },
     {
       "symbol": "PEPEUSDT",
@@ -17095,7 +17103,9 @@
       "volume_ratio": 2.67,
       "buy_ratio": 0.563,
       "squeeze": true,
-      "vs_btc_4h": -0.56
+      "vs_btc_4h": -0.56,
+      "r_1h": -0.25,
+      "r_4h": -2.03
     },
     {
       "symbol": "PROMUSDT",
@@ -17106,7 +17116,9 @@
       "volume_ratio": 1.81,
       "buy_ratio": 0.623,
       "squeeze": true,
-      "vs_btc_4h": -1.56
+      "vs_btc_4h": -1.56,
+      "r_1h": -0.24,
+      "r_4h": 0.16
     },
     {
       "symbol": "ZILUSDT",
@@ -17117,7 +17129,9 @@
       "volume_ratio": 1.81,
       "buy_ratio": 0.759,
       "squeeze": true,
-      "vs_btc_4h": -0.16
+      "vs_btc_4h": -0.16,
+      "r_1h": 0.7,
+      "r_4h": 0.93
     },
     {
       "symbol": "AAVEUSDT",
@@ -17128,7 +17142,9 @@
       "volume_ratio": 2.06,
       "buy_ratio": 0.75,
       "squeeze": true,
-      "vs_btc_4h": 0.2
+      "vs_btc_4h": 0.2,
+      "r_1h": -0.1,
+      "r_4h": -1.79
     },
     {
       "symbol": "WBTCUSDT",
@@ -17139,7 +17155,20 @@
       "volume_ratio": 4.8,
       "buy_ratio": 0.565,
       "squeeze": true,
-      "vs_btc_4h": 0.01
+      "vs_btc_4h": 0.01,
+      "r_1h": 0.14,
+      "r_4h": -1.91
+    },
+    {
+      "symbol": "JSTUSDT",
+      "status": "PRE-PUMP",
+      "time_ms": 1797935899840,
+      "price": 0.16207,
+      "score": 58,
+      "volume_ratio": 1.92,
+      "buy_ratio": 0.909,
+      "squeeze": false,
+      "vs_btc_4h": -1.13
     }
   ]
 }

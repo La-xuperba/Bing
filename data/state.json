@@ -16891,7 +16891,7 @@
     "FLASH:ARKUSDT": "2026-12-16-11",
     "FLASH:BARDUSDT": "2026-12-16-11"
   },
-  "last_run": "2026-12-22T14:01:51.457484+00:00",
+  "last_run": "2026-12-22T17:41:52.992418+00:00",
   "square_day": "2026-12-22",
   "square_count": 3,
   "square_sent": {
@@ -16924,7 +16924,9 @@
       "squeeze": false,
       "vs_btc_4h": 1.25,
       "r_1h": -0.87,
-      "r_4h": 0.17
+      "r_4h": 0.17,
+      "r_24h": 1.74,
+      "max_24h": 2.26
     },
     {
       "symbol": "XUSDUSDT",
@@ -17027,7 +17029,8 @@
       "buy_ratio": 0.909,
       "squeeze": false,
       "vs_btc_4h": -1.13,
-      "r_1h": -0.24
+      "r_1h": -0.24,
+      "r_4h": -0.16
     },
     {
       "symbol": "GPSUSDT",
@@ -17038,7 +17041,8 @@
       "volume_ratio": 2.46,
       "buy_ratio": 0.674,
       "squeeze": true,
-      "vs_btc_4h": 1.33
+      "vs_btc_4h": 1.33,
+      "r_1h": -1.26
     },
     {
       "symbol": "SOLUSDT",
@@ -17049,7 +17053,8 @@
       "volume_ratio": 2.15,
       "buy_ratio": 0.537,
       "squeeze": false,
-      "vs_btc_4h": 0.24
+      "vs_btc_4h": 0.24,
+      "r_1h": 0.73
     }
   ]
 }

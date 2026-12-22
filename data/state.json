@@ -118,22 +118,26 @@
     },
     "STRKUSDT": {
       "symbol": "STRKUSDT",
-      "status": "PRE-PUMP",
-      "score": 78,
-      "best_timeframe": "4h",
-      "passing_timeframes": [
-        "2h",
-        "4h"
+      "status": "CATALYST",
+      "score": 54,
+      "price": 0.05562,
+      "change_24h_pct": 14.902,
+      "quote_volume_24h": 26129563.7739781,
+      "volume_ratio": 1.77,
+      "buy_ratio": 0.546,
+      "resistance": 0.05583,
+      "distance_pct": 0.5,
+      "squeeze": false,
+      "vs_btc_4h": 5.51,
+      "trend_4h": false,
+      "rsi": 73.4,
+      "reasons": [
+        "24h volume is 44% of market cap",
+        "trending on CoinGecko"
       ],
-      "price": 0.05058,
-      "change_24h_pct": -2.527,
-      "quote_volume_24h": 36937718.4804687,
-      "volume_ratio_1h": 1.78,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 63.82,
-      "updated": "2026-12-21T07:49:27.980689+00:00"
+      "logo_url": "https://coin-images.coingecko.com/coins/images/26433/large/starknet.png?1696525507",
+      "updated": "2026-12-22T22:29:20.273046+00:00",
+      "variety": 4
     },
     "EDENUSDT": {
       "symbol": "EDENUSDT",
@@ -451,19 +455,23 @@
     },
     "PAXGUSDT": {
       "symbol": "PAXGUSDT",
-      "status": "REJECTED",
-      "score": 30,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 3629.17,
-      "change_24h_pct": -0.075,
-      "quote_volume_24h": 4121404.350956,
-      "volume_ratio_1h": 0.5,
-      "sell_pressure": true,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 48.31,
-      "updated": "2026-12-21T07:49:42.939314+00:00"
+      "status": "PRE-PUMP",
+      "score": 75,
+      "price": 3589.65,
+      "change_24h_pct": -0.27,
+      "quote_volume_24h": 5492789.419103,
+      "volume_ratio": 2.88,
+      "buy_ratio": 0.673,
+      "resistance": 3607.1,
+      "distance_pct": 0.48,
+      "squeeze": true,
+      "vs_btc_4h": -7.5,
+      "trend_4h": false,
+      "rsi": 71.5,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/9519/large/asset-paxg.png?1785284785",
+      "updated": "2026-12-22T22:29:10.304657+00:00",
+      "variety": 3
     },
     "CFGUSDT": {
       "symbol": "CFGUSDT",
@@ -2344,19 +2352,25 @@
     },
     "SAPIENUSDT": {
       "symbol": "SAPIENUSDT",
-      "status": "REJECTED",
-      "score": 30,
-      "best_timeframe": "1d",
-      "passing_timeframes": [],
-      "price": 0.03702,
-      "change_24h_pct": -12.479,
-      "quote_volume_24h": 1068330.856389,
-      "volume_ratio_1h": 0.12,
-      "sell_pressure": true,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 63.38,
-      "updated": "2026-12-21T07:50:11.808422+00:00"
+      "status": "CATALYST",
+      "score": 37,
+      "price": 0.04104,
+      "change_24h_pct": 3.086,
+      "quote_volume_24h": 1195940.432561,
+      "volume_ratio": 1.56,
+      "buy_ratio": 0.542,
+      "resistance": 0.04134,
+      "distance_pct": 0.73,
+      "squeeze": false,
+      "vs_btc_4h": -4.24,
+      "trend_4h": false,
+      "rsi": 72.0,
+      "reasons": [
+        "24h volume is 41% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/68423/large/logo.png?1755710030",
+      "updated": "2026-12-22T22:29:29.096962+00:00",
+      "variety": 5
     },
     "SPKUSDT": {
       "symbol": "SPKUSDT",
@@ -8758,41 +8772,6 @@
     }
   },
   "signals": [
-    {
-      "symbol": "ALGOUSDT",
-      "status": "CONFIRMED",
-      "score": 75,
-      "best_timeframe": "4h",
-      "passing_timeframes": [
-        "1h",
-        "4h"
-      ],
-      "price": 0.1146,
-      "change_24h_pct": 10.501,
-      "quote_volume_24h": 6494821.9692,
-      "volume_ratio_1h": 2.03,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "20-candle resistance breakout",
-      "rsi": 70.0,
-      "updated": "2026-12-20T18:44:38.740139+00:00"
-    },
-    {
-      "symbol": "LINKUSDT",
-      "status": "REJECTED",
-      "score": 65,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 7.928,
-      "change_24h_pct": 0.405,
-      "quote_volume_24h": 6482830.12568,
-      "volume_ratio_1h": 0.55,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 59.55,
-      "updated": "2026-12-20T18:44:39.243234+00:00"
-    },
     {
       "symbol": "AVAXUSDT",
       "status": "REJECTED",
@@ -16860,6 +16839,71 @@
       "logo_url": "https://coin-images.coingecko.com/coins/images/1094/large/photo_2026-04-13_09-59-16.png?1776048311",
       "updated": "2026-12-22T19:29:18.252492+00:00",
       "variety": 2
+    },
+    {
+      "symbol": "PAXGUSDT",
+      "status": "PRE-PUMP",
+      "score": 75,
+      "price": 3589.65,
+      "change_24h_pct": -0.27,
+      "quote_volume_24h": 5492789.419103,
+      "volume_ratio": 2.88,
+      "buy_ratio": 0.673,
+      "resistance": 3607.1,
+      "distance_pct": 0.48,
+      "squeeze": true,
+      "vs_btc_4h": -7.5,
+      "trend_4h": false,
+      "rsi": 71.5,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/9519/large/asset-paxg.png?1785284785",
+      "updated": "2026-12-22T22:29:10.304657+00:00",
+      "variety": 3
+    },
+    {
+      "symbol": "STRKUSDT",
+      "status": "CATALYST",
+      "score": 54,
+      "price": 0.05562,
+      "change_24h_pct": 14.902,
+      "quote_volume_24h": 26129563.7739781,
+      "volume_ratio": 1.77,
+      "buy_ratio": 0.546,
+      "resistance": 0.05583,
+      "distance_pct": 0.5,
+      "squeeze": false,
+      "vs_btc_4h": 5.51,
+      "trend_4h": false,
+      "rsi": 73.4,
+      "reasons": [
+        "24h volume is 44% of market cap",
+        "trending on CoinGecko"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/26433/large/starknet.png?1696525507",
+      "updated": "2026-12-22T22:29:20.273046+00:00",
+      "variety": 4
+    },
+    {
+      "symbol": "SAPIENUSDT",
+      "status": "CATALYST",
+      "score": 37,
+      "price": 0.04104,
+      "change_24h_pct": 3.086,
+      "quote_volume_24h": 1195940.432561,
+      "volume_ratio": 1.56,
+      "buy_ratio": 0.542,
+      "resistance": 0.04134,
+      "distance_pct": 0.73,
+      "squeeze": false,
+      "vs_btc_4h": -4.24,
+      "trend_4h": false,
+      "rsi": 72.0,
+      "reasons": [
+        "24h volume is 41% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/68423/large/logo.png?1755710030",
+      "updated": "2026-12-22T22:29:29.096962+00:00",
+      "variety": 5
     }
   ],
   "sent": {
@@ -16963,18 +17007,21 @@
     "FLASH:ARKUSDT": "2026-12-16-11",
     "FLASH:BARDUSDT": "2026-12-16-11"
   },
-  "last_run": "2026-12-22T19:30:40.890397+00:00",
+  "last_run": "2026-12-22T22:30:29.873184+00:00",
   "square_day": "2026-12-22",
-  "square_count": 6,
+  "square_count": 9,
   "square_sent": {
     "XUSDUSDT|PRE-PUMP": "2026-12-22",
     "JSTUSDT|PRE-PUMP": "2026-12-22",
     "GPSUSDT|PRE-PUMP": "2026-12-22",
     "OPUSDT|PRE-PUMP": "2026-12-22",
     "SEIUSDT|PRE-PUMP": "2026-12-22",
-    "TRXUSDT|PRE-PUMP": "2026-12-22"
+    "TRXUSDT|PRE-PUMP": "2026-12-22",
+    "PAXGUSDT|PRE-PUMP": "2026-12-22",
+    "STRKUSDT|CATALYST": "2026-12-22",
+    "SAPIENUSDT|CATALYST": "2026-12-22"
   },
-  "last_post_epoch": 1797967840.566123,
+  "last_post_epoch": 1797978629.5689695,
   "alerted": {
     "XUSDUSDT|PRE-PUMP": "2026-12-22",
     "SXTUSDT|PRE-PUMP": "2026-12-22",
@@ -16988,7 +17035,10 @@
     "SOLUSDT|CATALYST": "2026-12-22",
     "OPUSDT|PRE-PUMP": "2026-12-22",
     "SEIUSDT|PRE-PUMP": "2026-12-22",
-    "TRXUSDT|PRE-PUMP": "2026-12-22"
+    "TRXUSDT|PRE-PUMP": "2026-12-22",
+    "PAXGUSDT|PRE-PUMP": "2026-12-22",
+    "STRKUSDT|CATALYST": "2026-12-22",
+    "SAPIENUSDT|CATALYST": "2026-12-22"
   },
   "outcomes": [
     {
@@ -17145,7 +17195,8 @@
       "volume_ratio": 1.88,
       "buy_ratio": 0.728,
       "squeeze": false,
-      "vs_btc_4h": 1.43
+      "vs_btc_4h": 1.43,
+      "r_1h": 1.99
     },
     {
       "symbol": "SEIUSDT",
@@ -17156,7 +17207,8 @@
       "volume_ratio": 2.16,
       "buy_ratio": 0.571,
       "squeeze": false,
-      "vs_btc_4h": 1.64
+      "vs_btc_4h": 1.64,
+      "r_1h": 3.35
     },
     {
       "symbol": "TRXUSDT",
@@ -17167,7 +17219,41 @@
       "volume_ratio": 1.85,
       "buy_ratio": 0.566,
       "squeeze": false,
-      "vs_btc_4h": 0.67
+      "vs_btc_4h": 0.67,
+      "r_1h": 0.25
+    },
+    {
+      "symbol": "PAXGUSDT",
+      "status": "PRE-PUMP",
+      "time_ms": 1797978572216,
+      "price": 3589.65,
+      "score": 75,
+      "volume_ratio": 2.88,
+      "buy_ratio": 0.673,
+      "squeeze": true,
+      "vs_btc_4h": -7.5
+    },
+    {
+      "symbol": "STRKUSDT",
+      "status": "CATALYST",
+      "time_ms": 1797978573306,
+      "price": 0.05562,
+      "score": 54,
+      "volume_ratio": 1.77,
+      "buy_ratio": 0.546,
+      "squeeze": false,
+      "vs_btc_4h": 5.51
+    },
+    {
+      "symbol": "SAPIENUSDT",
+      "status": "CATALYST",
+      "time_ms": 1797978574478,
+      "price": 0.04104,
+      "score": 37,
+      "volume_ratio": 1.56,
+      "buy_ratio": 0.542,
+      "squeeze": false,
+      "vs_btc_4h": -4.24
     }
   ],
   "last_posted": {
@@ -17185,7 +17271,27 @@
       "time": 1797967840.5661197,
       "status": "PRE-PUMP",
       "reasons": []
+    },
+    "PAXGUSDT": {
+      "time": 1797978584.5829036,
+      "status": "PRE-PUMP",
+      "reasons": []
+    },
+    "STRKUSDT": {
+      "time": 1797978608.5715587,
+      "status": "CATALYST",
+      "reasons": [
+        "24h volume is 44% of market cap",
+        "trending on CoinGecko"
+      ]
+    },
+    "SAPIENUSDT": {
+      "time": 1797978629.5689647,
+      "status": "CATALYST",
+      "reasons": [
+        "24h volume is 41% of market cap"
+      ]
     }
   },
-  "image_counter": 3
+  "image_counter": 6
 }

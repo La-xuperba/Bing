@@ -931,19 +931,26 @@
     },
     "FETUSDT": {
       "symbol": "FETUSDT",
-      "status": "REJECTED",
-      "score": 20,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 0.0793,
-      "change_24h_pct": -7.034,
-      "quote_volume_24h": 12901164.20208,
-      "volume_ratio_1h": 0.49,
-      "sell_pressure": true,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 25.51,
-      "updated": "2026-12-21T07:49:33.800281+00:00"
+      "status": "CATALYST",
+      "score": 42,
+      "price": 0.0795,
+      "change_24h_pct": -1.845,
+      "quote_volume_24h": 6220318.01521,
+      "volume_ratio": 2.16,
+      "buy_ratio": 0.55,
+      "resistance": 0.0842,
+      "distance_pct": 5.58,
+      "squeeze": false,
+      "vs_btc_4h": -0.63,
+      "trend_4h": true,
+      "rsi": 24.0,
+      "reasons": [
+        "24h volume is 32% of market cap",
+        "trending on CoinGecko"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/5681/large/ASI.png?1719827289",
+      "updated": "2026-12-23T02:49:29.380746+00:00",
+      "variety": 7
     },
     "BCHUSDT": {
       "symbol": "BCHUSDT",
@@ -1976,19 +1983,22 @@
     "JSTUSDT": {
       "symbol": "JSTUSDT",
       "status": "PRE-PUMP",
-      "score": 58,
-      "price": 0.16207,
-      "change_24h_pct": 0.567,
-      "quote_volume_24h": 648179.073975,
+      "score": 73,
+      "price": 0.16688,
+      "change_24h_pct": 3.121,
+      "quote_volume_24h": 1094585.828636,
       "volume_ratio": 1.92,
-      "buy_ratio": 0.909,
-      "resistance": 0.16358,
-      "distance_pct": 0.92,
+      "buy_ratio": 0.658,
+      "resistance": 0.1695,
+      "distance_pct": 1.55,
       "squeeze": false,
-      "vs_btc_4h": -1.13,
+      "vs_btc_4h": 3.04,
       "trend_4h": true,
-      "rsi": 51.3,
-      "updated": "2026-12-22T10:38:11.504027+00:00"
+      "rsi": 50.7,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/11095/large/JUST.jpg?1696511035",
+      "updated": "2026-12-23T02:49:31.170287+00:00",
+      "variety": 6
     },
     "CAKEUSDT": {
       "symbol": "CAKEUSDT",
@@ -8772,40 +8782,6 @@
     }
   },
   "signals": [
-    {
-      "symbol": "AVAXUSDT",
-      "status": "REJECTED",
-      "score": 65,
-      "best_timeframe": "4h",
-      "passing_timeframes": [],
-      "price": 6.028,
-      "change_24h_pct": -1.083,
-      "quote_volume_24h": 5332212.54139,
-      "volume_ratio_1h": 0.33,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Ascending triangle candidate",
-      "rsi": 62.48,
-      "updated": "2026-12-20T18:44:39.746116+00:00"
-    },
-    {
-      "symbol": "EGLDUSDT",
-      "status": "PRE-PUMP",
-      "score": 80,
-      "best_timeframe": "1d",
-      "passing_timeframes": [
-        "1d"
-      ],
-      "price": 2.784,
-      "change_24h_pct": 8.421,
-      "quote_volume_24h": 5250882.68934,
-      "volume_ratio_1h": 3.83,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 83.17,
-      "updated": "2026-12-20T18:44:40.248205+00:00"
-    },
     {
       "symbol": "ASTERUSDT",
       "status": "REJECTED",
@@ -16904,6 +16880,49 @@
       "logo_url": "https://coin-images.coingecko.com/coins/images/68423/large/logo.png?1755710030",
       "updated": "2026-12-22T22:29:29.096962+00:00",
       "variety": 5
+    },
+    {
+      "symbol": "JSTUSDT",
+      "status": "PRE-PUMP",
+      "score": 73,
+      "price": 0.16688,
+      "change_24h_pct": 3.121,
+      "quote_volume_24h": 1094585.828636,
+      "volume_ratio": 1.92,
+      "buy_ratio": 0.658,
+      "resistance": 0.1695,
+      "distance_pct": 1.55,
+      "squeeze": false,
+      "vs_btc_4h": 3.04,
+      "trend_4h": true,
+      "rsi": 50.7,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/11095/large/JUST.jpg?1696511035",
+      "updated": "2026-12-23T02:49:31.170287+00:00",
+      "variety": 6
+    },
+    {
+      "symbol": "FETUSDT",
+      "status": "CATALYST",
+      "score": 42,
+      "price": 0.0795,
+      "change_24h_pct": -1.845,
+      "quote_volume_24h": 6220318.01521,
+      "volume_ratio": 2.16,
+      "buy_ratio": 0.55,
+      "resistance": 0.0842,
+      "distance_pct": 5.58,
+      "squeeze": false,
+      "vs_btc_4h": -0.63,
+      "trend_4h": true,
+      "rsi": 24.0,
+      "reasons": [
+        "24h volume is 32% of market cap",
+        "trending on CoinGecko"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/5681/large/ASI.png?1719827289",
+      "updated": "2026-12-23T02:49:29.380746+00:00",
+      "variety": 7
     }
   ],
   "sent": {
@@ -17007,38 +17026,17 @@
     "FLASH:ARKUSDT": "2026-12-16-11",
     "FLASH:BARDUSDT": "2026-12-16-11"
   },
-  "last_run": "2026-12-22T22:30:29.873184+00:00",
-  "square_day": "2026-12-22",
-  "square_count": 9,
+  "last_run": "2026-12-23T02:50:18.352245+00:00",
+  "square_day": "2026-12-23",
+  "square_count": 2,
   "square_sent": {
-    "XUSDUSDT|PRE-PUMP": "2026-12-22",
-    "JSTUSDT|PRE-PUMP": "2026-12-22",
-    "GPSUSDT|PRE-PUMP": "2026-12-22",
-    "OPUSDT|PRE-PUMP": "2026-12-22",
-    "SEIUSDT|PRE-PUMP": "2026-12-22",
-    "TRXUSDT|PRE-PUMP": "2026-12-22",
-    "PAXGUSDT|PRE-PUMP": "2026-12-22",
-    "STRKUSDT|CATALYST": "2026-12-22",
-    "SAPIENUSDT|CATALYST": "2026-12-22"
+    "JSTUSDT|PRE-PUMP": "2026-12-23",
+    "FETUSDT|CATALYST": "2026-12-23"
   },
-  "last_post_epoch": 1797978629.5689695,
+  "last_post_epoch": 1797994217.4218957,
   "alerted": {
-    "XUSDUSDT|PRE-PUMP": "2026-12-22",
-    "SXTUSDT|PRE-PUMP": "2026-12-22",
-    "PEPEUSDT|PRE-PUMP": "2026-12-22",
-    "PROMUSDT|PRE-PUMP": "2026-12-22",
-    "ZILUSDT|PRE-PUMP": "2026-12-22",
-    "AAVEUSDT|CONFIRMED": "2026-12-22",
-    "WBTCUSDT|CONFIRMED": "2026-12-22",
-    "JSTUSDT|PRE-PUMP": "2026-12-22",
-    "GPSUSDT|PRE-PUMP": "2026-12-22",
-    "SOLUSDT|CATALYST": "2026-12-22",
-    "OPUSDT|PRE-PUMP": "2026-12-22",
-    "SEIUSDT|PRE-PUMP": "2026-12-22",
-    "TRXUSDT|PRE-PUMP": "2026-12-22",
-    "PAXGUSDT|PRE-PUMP": "2026-12-22",
-    "STRKUSDT|CATALYST": "2026-12-22",
-    "SAPIENUSDT|CATALYST": "2026-12-22"
+    "JSTUSDT|PRE-PUMP": "2026-12-23",
+    "FETUSDT|CATALYST": "2026-12-23"
   },
   "outcomes": [
     {
@@ -17196,7 +17194,8 @@
       "buy_ratio": 0.728,
       "squeeze": false,
       "vs_btc_4h": 1.43,
-      "r_1h": 1.99
+      "r_1h": 1.99,
+      "r_4h": 7.48
     },
     {
       "symbol": "SEIUSDT",
@@ -17208,7 +17207,8 @@
       "buy_ratio": 0.571,
       "squeeze": false,
       "vs_btc_4h": 1.64,
-      "r_1h": 3.35
+      "r_1h": 3.35,
+      "r_4h": 4.59
     },
     {
       "symbol": "TRXUSDT",
@@ -17220,7 +17220,8 @@
       "buy_ratio": 0.566,
       "squeeze": false,
       "vs_btc_4h": 0.67,
-      "r_1h": 0.25
+      "r_1h": 0.25,
+      "r_4h": 1.25
     },
     {
       "symbol": "PAXGUSDT",
@@ -17231,7 +17232,9 @@
       "volume_ratio": 2.88,
       "buy_ratio": 0.673,
       "squeeze": true,
-      "vs_btc_4h": -7.5
+      "vs_btc_4h": -7.5,
+      "r_1h": 0.08,
+      "r_4h": 0.05
     },
     {
       "symbol": "STRKUSDT",
@@ -17242,7 +17245,9 @@
       "volume_ratio": 1.77,
       "buy_ratio": 0.546,
       "squeeze": false,
-      "vs_btc_4h": 5.51
+      "vs_btc_4h": 5.51,
+      "r_1h": 2.09,
+      "r_4h": -2.91
     },
     {
       "symbol": "SAPIENUSDT",
@@ -17253,7 +17258,31 @@
       "volume_ratio": 1.56,
       "buy_ratio": 0.542,
       "squeeze": false,
-      "vs_btc_4h": -4.24
+      "vs_btc_4h": -4.24,
+      "r_1h": 1.24,
+      "r_4h": 0.93
+    },
+    {
+      "symbol": "JSTUSDT",
+      "status": "PRE-PUMP",
+      "time_ms": 1797994184454,
+      "price": 0.16688,
+      "score": 73,
+      "volume_ratio": 1.92,
+      "buy_ratio": 0.658,
+      "squeeze": false,
+      "vs_btc_4h": 3.04
+    },
+    {
+      "symbol": "FETUSDT",
+      "status": "CATALYST",
+      "time_ms": 1797994185769,
+      "price": 0.0795,
+      "score": 42,
+      "volume_ratio": 2.16,
+      "buy_ratio": 0.55,
+      "squeeze": false,
+      "vs_btc_4h": -0.63
     }
   ],
   "last_posted": {
@@ -17291,7 +17320,20 @@
       "reasons": [
         "24h volume is 41% of market cap"
       ]
+    },
+    "JSTUSDT": {
+      "time": 1797994193.4019482,
+      "status": "PRE-PUMP",
+      "reasons": []
+    },
+    "FETUSDT": {
+      "time": 1797994217.4218912,
+      "status": "CATALYST",
+      "reasons": [
+        "24h volume is 32% of market cap",
+        "trending on CoinGecko"
+      ]
     }
   },
-  "image_counter": 6
+  "image_counter": 8
 }

@@ -160,19 +160,23 @@
     },
     "ENAUSDT": {
       "symbol": "ENAUSDT",
-      "status": "REJECTED",
-      "score": 65,
-      "best_timeframe": "4h",
-      "passing_timeframes": [],
-      "price": 0.1237,
-      "change_24h_pct": -2.598,
-      "quote_volume_24h": 27424648.724951,
-      "volume_ratio_1h": 0.58,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 55.56,
-      "updated": "2026-12-21T07:49:29.641433+00:00"
+      "status": "PRE-PUMP",
+      "score": 85,
+      "price": 0.1232,
+      "change_24h_pct": 5.918,
+      "quote_volume_24h": 31488103.477167,
+      "volume_ratio": 1.59,
+      "buy_ratio": 0.569,
+      "resistance": 0.1232,
+      "distance_pct": 0.16,
+      "squeeze": true,
+      "vs_btc_4h": 2.53,
+      "trend_4h": true,
+      "rsi": 71.9,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/36530/large/ethena.png?1711701436",
+      "updated": "2026-12-23T16:53:18.645507+00:00",
+      "variety": 13
     },
     "HYPEUSDT": {
       "symbol": "HYPEUSDT",
@@ -491,19 +495,25 @@
     },
     "ALGOUSDT": {
       "symbol": "ALGOUSDT",
-      "status": "REJECTED",
-      "score": 55,
-      "best_timeframe": "1d",
-      "passing_timeframes": [],
-      "price": 0.103,
-      "change_24h_pct": -4.894,
-      "quote_volume_24h": 9835456.2288,
-      "volume_ratio_1h": 0.18,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Consolidation / possible bull flag",
-      "rsi": 43.42,
-      "updated": "2026-12-21T07:49:35.878296+00:00"
+      "status": "CATALYST",
+      "score": 80,
+      "price": 0.1074,
+      "change_24h_pct": 3.442,
+      "quote_volume_24h": 6661476.9341,
+      "volume_ratio": 1.53,
+      "buy_ratio": 0.711,
+      "resistance": 0.1096,
+      "distance_pct": 2.01,
+      "squeeze": true,
+      "vs_btc_4h": 1.4,
+      "trend_4h": true,
+      "rsi": 50.8,
+      "reasons": [
+        "trending on CoinGecko"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/4380/large/download.png?1696504978",
+      "updated": "2026-12-23T16:53:09.607365+00:00",
+      "variety": 17
     },
     "\u5e01\u5b89\u4eba\u751fUSDT": {
       "symbol": "\u5e01\u5b89\u4eba\u751fUSDT",
@@ -542,19 +552,25 @@
     },
     "INITUSDT": {
       "symbol": "INITUSDT",
-      "status": "REJECTED",
-      "score": 72,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 0.32937,
-      "change_24h_pct": 10.237,
-      "quote_volume_24h": 14324603.151101,
-      "volume_ratio_1h": 1.2,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 45.99,
-      "updated": "2026-12-21T07:49:32.967189+00:00"
+      "status": "CATALYST",
+      "score": 50,
+      "price": 0.26216,
+      "change_24h_pct": 0.391,
+      "quote_volume_24h": 4748819.481807,
+      "volume_ratio": 1.5,
+      "buy_ratio": 0.753,
+      "resistance": 0.2732,
+      "distance_pct": 4.04,
+      "squeeze": false,
+      "vs_btc_4h": 2.79,
+      "trend_4h": false,
+      "rsi": 60.7,
+      "reasons": [
+        "24h volume is 52% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/40138/large/initia_symbol_white.png?1745511525",
+      "updated": "2026-12-23T16:53:22.590742+00:00",
+      "variety": 19
     },
     "HBARUSDT": {
       "symbol": "HBARUSDT",
@@ -802,24 +818,23 @@
     "ONDOUSDT": {
       "symbol": "ONDOUSDT",
       "status": "CATALYST",
-      "score": 83,
-      "price": 0.1588,
-      "change_24h_pct": 2.191,
-      "quote_volume_24h": 12538023.96631,
-      "volume_ratio": 1.91,
-      "buy_ratio": 0.628,
-      "resistance": 0.1654,
-      "distance_pct": 3.99,
+      "score": 52,
+      "price": 0.1557,
+      "change_24h_pct": 6.254,
+      "quote_volume_24h": 10578392.47517,
+      "volume_ratio": 1.72,
+      "buy_ratio": 0.582,
+      "resistance": 0.1592,
+      "distance_pct": 2.2,
       "squeeze": true,
-      "vs_btc_4h": 2.74,
+      "vs_btc_4h": -0.67,
       "trend_4h": false,
-      "rsi": 70.5,
+      "rsi": 42.6,
       "reasons": [
         "trending on CoinGecko"
       ],
       "logo_url": "https://coin-images.coingecko.com/coins/images/26580/large/ONDO.png?1696525656",
-      "updated": "2026-12-23T09:33:58.416243+00:00",
-      "variety": 11
+      "updated": "2026-12-23T16:53:22.172507+00:00"
     },
     "XPLUSDT": {
       "symbol": "XPLUSDT",
@@ -921,19 +936,25 @@
     },
     "ATUSDT": {
       "symbol": "ATUSDT",
-      "status": "REJECTED",
-      "score": 30,
-      "best_timeframe": "1d",
-      "passing_timeframes": [],
-      "price": 0.0449,
-      "change_24h_pct": -4.671,
-      "quote_volume_24h": 1246832.30701,
-      "volume_ratio_1h": 0.07,
-      "sell_pressure": true,
-      "extended": false,
-      "pattern": "Consolidation / possible bull flag",
-      "rsi": 50.16,
-      "updated": "2026-12-21T07:50:06.813821+00:00"
+      "status": "CATALYST",
+      "score": 33,
+      "price": 0.0424,
+      "change_24h_pct": -1.166,
+      "quote_volume_24h": 1379536.82985,
+      "volume_ratio": 2.34,
+      "buy_ratio": 0.548,
+      "resistance": 0.0446,
+      "distance_pct": 4.93,
+      "squeeze": false,
+      "vs_btc_4h": -1.31,
+      "trend_4h": false,
+      "rsi": 26.3,
+      "reasons": [
+        "24h volume is 43% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/70222/large/apro.png?1761119633",
+      "updated": "2026-12-23T16:53:25.400383+00:00",
+      "variety": 20
     },
     "FETUSDT": {
       "symbol": "FETUSDT",
@@ -1359,19 +1380,23 @@
     },
     "ZAMAUSDT": {
       "symbol": "ZAMAUSDT",
-      "status": "REJECTED",
-      "score": 45,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 0.03331,
-      "change_24h_pct": -6.669,
-      "quote_volume_24h": 1102580.15171,
-      "volume_ratio_1h": 5.07,
-      "sell_pressure": true,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 34.37,
-      "updated": "2026-12-21T07:50:10.559674+00:00"
+      "status": "PRE-PUMP",
+      "score": 72,
+      "price": 0.03045,
+      "change_24h_pct": 5.329,
+      "quote_volume_24h": 1444614.94888,
+      "volume_ratio": 1.5,
+      "buy_ratio": 0.551,
+      "resistance": 0.03068,
+      "distance_pct": 0.94,
+      "squeeze": true,
+      "vs_btc_4h": 1.02,
+      "trend_4h": false,
+      "rsi": 52.2,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/70921/large/zama.png?1764591992",
+      "updated": "2026-12-23T16:53:26.022685+00:00",
+      "variety": 15
     },
     "POLUSDT": {
       "symbol": "POLUSDT",
@@ -1938,19 +1963,23 @@
     },
     "PORTALUSDT": {
       "symbol": "PORTALUSDT",
-      "status": "WATCHLIST",
-      "score": 65,
-      "best_timeframe": "1h",
-      "passing_timeframes": [],
-      "price": 0.01499,
-      "change_24h_pct": 15.972,
-      "quote_volume_24h": 2284579.572996,
-      "volume_ratio_1h": 0.01,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Ascending triangle candidate",
-      "rsi": 46.94,
-      "updated": "2026-12-16T22:00:34.602107+00:00"
+      "status": "PRE-PUMP",
+      "score": 76,
+      "price": 0.0146,
+      "change_24h_pct": 0.206,
+      "quote_volume_24h": 610339.738987,
+      "volume_ratio": 1.73,
+      "buy_ratio": 0.567,
+      "resistance": 0.01489,
+      "distance_pct": 1.95,
+      "squeeze": true,
+      "vs_btc_4h": 2.25,
+      "trend_4h": false,
+      "rsi": 58.3,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/35436/large/portal.jpeg?1708590254",
+      "updated": "2026-12-23T16:53:18.022989+00:00",
+      "variety": 14
     },
     "SKYUSDT": {
       "symbol": "SKYUSDT",
@@ -4005,77 +4034,25 @@
     },
     "KAITOUSDT": {
       "symbol": "KAITOUSDT",
-      "status": "WATCHLIST",
-      "score": 23,
-      "price": 0.1003,
-      "change_24h_pct": -2.339,
-      "quote_volume_24h": 759403.96806,
-      "volume_ratio_1h": 0.64,
-      "sell_pressure": true,
-      "extended": false,
-      "chart_closes": [
-        0.1139,
-        0.1128,
-        0.1141,
-        0.113,
-        0.1141,
-        0.1151,
-        0.1149,
-        0.1125,
-        0.1114,
-        0.1111,
-        0.1109,
-        0.1086,
-        0.108,
-        0.1068,
-        0.1073,
-        0.1053,
-        0.1057,
-        0.1061,
-        0.1057,
-        0.1061,
-        0.1042,
-        0.1015,
-        0.1024,
-        0.1034,
-        0.1035,
-        0.1034,
-        0.1043,
-        0.1055,
-        0.1044,
-        0.1041,
-        0.1022,
-        0.102,
-        0.1006,
-        0.1012,
-        0.1024,
-        0.1025,
-        0.1029,
-        0.104,
-        0.1031,
-        0.1031,
-        0.1032,
-        0.1041,
-        0.1057,
-        0.1058,
-        0.1071,
-        0.1053,
-        0.1043,
-        0.1028,
-        0.1023,
-        0.102,
-        0.102,
-        0.1021,
-        0.1033,
-        0.102,
-        0.1007,
-        0.101,
-        0.1,
-        0.1011,
-        0.1007,
-        0.1003
+      "status": "CATALYST",
+      "score": 88,
+      "price": 0.1101,
+      "change_24h_pct": 9.001,
+      "quote_volume_24h": 1784922.81134,
+      "volume_ratio": 1.38,
+      "buy_ratio": 0.619,
+      "resistance": 0.1191,
+      "distance_pct": 7.56,
+      "squeeze": true,
+      "vs_btc_4h": 1.13,
+      "trend_4h": true,
+      "rsi": 70.7,
+      "reasons": [
+        "24h volume is 76% of market cap"
       ],
-      "updated": "2026-12-16T20:26:32.192622+00:00"
+      "logo_url": "https://coin-images.coingecko.com/coins/images/54411/large/Qm4DW488_400x400.jpg?1739552780",
+      "updated": "2026-12-23T16:53:21.030100+00:00",
+      "variety": 16
     },
     "DYMUSDT": {
       "symbol": "DYMUSDT",
@@ -6006,20 +5983,25 @@
     },
     "NILUSDT": {
       "symbol": "NILUSDT",
-      "status": "WATCHLIST",
-      "score": 40,
-      "price": 0.03365,
-      "change_24h_pct": 1.173,
-      "quote_volume_24h": 406295.044185,
-      "volume_ratio_1h": 0.2,
-      "sell_pressure": false,
-      "liquid": true,
-      "extended": false,
-      "futures_readonly": {
-        "funding": null,
-        "open_interest": null
-      },
-      "updated": "2026-12-16T11:42:17.410292+00:00"
+      "status": "CATALYST",
+      "score": 53,
+      "price": 0.03372,
+      "change_24h_pct": 1.437,
+      "quote_volume_24h": 798713.320639,
+      "volume_ratio": 1.64,
+      "buy_ratio": 0.603,
+      "resistance": 0.03452,
+      "distance_pct": 2.32,
+      "squeeze": true,
+      "vs_btc_4h": -0.24,
+      "trend_4h": false,
+      "rsi": 37.6,
+      "reasons": [
+        "24h volume is 52% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/39082/large/nillion.jpg?1723033507",
+      "updated": "2026-12-23T16:53:21.549145+00:00",
+      "variety": 18
     },
     "YGGUSDT": {
       "symbol": "YGGUSDT",
@@ -8806,157 +8788,6 @@
     }
   },
   "signals": [
-    {
-      "symbol": "INJUSDT",
-      "status": "REJECTED",
-      "score": 60,
-      "best_timeframe": "4h",
-      "passing_timeframes": [],
-      "price": 5.02,
-      "change_24h_pct": -0.791,
-      "quote_volume_24h": 4024552.36195,
-      "volume_ratio_1h": 0.54,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 71.57,
-      "updated": "2026-12-20T18:44:43.268876+00:00"
-    },
-    {
-      "symbol": "PUMPUSDT",
-      "status": "REJECTED",
-      "score": 65,
-      "best_timeframe": "4h",
-      "passing_timeframes": [],
-      "price": 0.002855,
-      "change_24h_pct": -0.834,
-      "quote_volume_24h": 3980331.645279,
-      "volume_ratio_1h": 0.22,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 74.1,
-      "updated": "2026-12-20T18:44:43.772022+00:00"
-    },
-    {
-      "symbol": "XLMUSDT",
-      "status": "REJECTED",
-      "score": 40,
-      "best_timeframe": "1d",
-      "passing_timeframes": [],
-      "price": 0.1179,
-      "change_24h_pct": -0.841,
-      "quote_volume_24h": 3758305.498,
-      "volume_ratio_1h": 0.29,
-      "sell_pressure": true,
-      "extended": false,
-      "pattern": "Ascending triangle candidate",
-      "rsi": 47.73,
-      "updated": "2026-12-20T18:44:44.274849+00:00"
-    },
-    {
-      "symbol": "GRAMUSDT",
-      "status": "REJECTED",
-      "score": 75,
-      "best_timeframe": "2h",
-      "passing_timeframes": [],
-      "price": 0.763,
-      "change_24h_pct": 0.794,
-      "quote_volume_24h": 3629972.59285,
-      "volume_ratio_1h": 0.24,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Ascending triangle candidate",
-      "rsi": 48.89,
-      "updated": "2026-12-20T18:44:44.777547+00:00"
-    },
-    {
-      "symbol": "QNTUSDT",
-      "status": "PRE-PUMP",
-      "score": 83,
-      "best_timeframe": "4h",
-      "passing_timeframes": [
-        "4h"
-      ],
-      "price": 122.2,
-      "change_24h_pct": 0.95,
-      "quote_volume_24h": 3594354.48924,
-      "volume_ratio_1h": 1.78,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Ascending triangle candidate",
-      "rsi": 65.61,
-      "updated": "2026-12-20T18:44:45.282308+00:00"
-    },
-    {
-      "symbol": "LUNAUSDT",
-      "status": "REJECTED",
-      "score": 75,
-      "best_timeframe": "4h",
-      "passing_timeframes": [
-        "1h",
-        "2h",
-        "4h",
-        "1d"
-      ],
-      "price": 0.03206,
-      "change_24h_pct": 16.509,
-      "quote_volume_24h": 3405279.7144494,
-      "volume_ratio_1h": 50.78,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "20-candle resistance breakout",
-      "rsi": 84.95,
-      "updated": "2026-12-20T18:44:45.785663+00:00"
-    },
-    {
-      "symbol": "AEROUSDT",
-      "status": "REJECTED",
-      "score": 75,
-      "best_timeframe": "2h",
-      "passing_timeframes": [],
-      "price": 0.4178,
-      "change_24h_pct": 5.08,
-      "quote_volume_24h": 3354551.04524,
-      "volume_ratio_1h": 0.18,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 66.47,
-      "updated": "2026-12-20T18:44:46.287831+00:00"
-    },
-    {
-      "symbol": "SKYUSDT",
-      "status": "REJECTED",
-      "score": 45,
-      "best_timeframe": "1d",
-      "passing_timeframes": [],
-      "price": 0.0453,
-      "change_24h_pct": -6.738,
-      "quote_volume_24h": 3231392.76928,
-      "volume_ratio_1h": 0.96,
-      "sell_pressure": false,
-      "extended": false,
-      "pattern": "Consolidation / possible bull flag",
-      "rsi": 51.55,
-      "updated": "2026-12-20T18:44:46.790828+00:00"
-    },
-    {
-      "symbol": "XPLUSDT",
-      "status": "REJECTED",
-      "score": 40,
-      "best_timeframe": "4h",
-      "passing_timeframes": [],
-      "price": 0.02517,
-      "change_24h_pct": -1.756,
-      "quote_volume_24h": 3118740.70228,
-      "volume_ratio_1h": 0.47,
-      "sell_pressure": true,
-      "extended": false,
-      "pattern": "No clear confirmed pattern",
-      "rsi": 60.1,
-      "updated": "2026-12-20T18:44:47.294948+00:00"
-    },
     {
       "symbol": "ZILUSDT",
       "status": "PRE-PUMP",
@@ -16969,6 +16800,197 @@
       "logo_url": "https://coin-images.coingecko.com/coins/images/102179849/large/predict_fun.png?1793241166",
       "updated": "2026-12-23T09:34:05.691129+00:00",
       "variety": 12
+    },
+    {
+      "symbol": "ENAUSDT",
+      "status": "PRE-PUMP",
+      "score": 85,
+      "price": 0.1232,
+      "change_24h_pct": 5.918,
+      "quote_volume_24h": 31488103.477167,
+      "volume_ratio": 1.59,
+      "buy_ratio": 0.569,
+      "resistance": 0.1232,
+      "distance_pct": 0.16,
+      "squeeze": true,
+      "vs_btc_4h": 2.53,
+      "trend_4h": true,
+      "rsi": 71.9,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/36530/large/ethena.png?1711701436",
+      "updated": "2026-12-23T16:53:18.645507+00:00",
+      "variety": 13
+    },
+    {
+      "symbol": "PORTALUSDT",
+      "status": "PRE-PUMP",
+      "score": 76,
+      "price": 0.0146,
+      "change_24h_pct": 0.206,
+      "quote_volume_24h": 610339.738987,
+      "volume_ratio": 1.73,
+      "buy_ratio": 0.567,
+      "resistance": 0.01489,
+      "distance_pct": 1.95,
+      "squeeze": true,
+      "vs_btc_4h": 2.25,
+      "trend_4h": false,
+      "rsi": 58.3,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/35436/large/portal.jpeg?1708590254",
+      "updated": "2026-12-23T16:53:18.022989+00:00",
+      "variety": 14
+    },
+    {
+      "symbol": "ZAMAUSDT",
+      "status": "PRE-PUMP",
+      "score": 72,
+      "price": 0.03045,
+      "change_24h_pct": 5.329,
+      "quote_volume_24h": 1444614.94888,
+      "volume_ratio": 1.5,
+      "buy_ratio": 0.551,
+      "resistance": 0.03068,
+      "distance_pct": 0.94,
+      "squeeze": true,
+      "vs_btc_4h": 1.02,
+      "trend_4h": false,
+      "rsi": 52.2,
+      "reasons": [],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/70921/large/zama.png?1764591992",
+      "updated": "2026-12-23T16:53:26.022685+00:00",
+      "variety": 15
+    },
+    {
+      "symbol": "KAITOUSDT",
+      "status": "CATALYST",
+      "score": 88,
+      "price": 0.1101,
+      "change_24h_pct": 9.001,
+      "quote_volume_24h": 1784922.81134,
+      "volume_ratio": 1.38,
+      "buy_ratio": 0.619,
+      "resistance": 0.1191,
+      "distance_pct": 7.56,
+      "squeeze": true,
+      "vs_btc_4h": 1.13,
+      "trend_4h": true,
+      "rsi": 70.7,
+      "reasons": [
+        "24h volume is 76% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/54411/large/Qm4DW488_400x400.jpg?1739552780",
+      "updated": "2026-12-23T16:53:21.030100+00:00",
+      "variety": 16
+    },
+    {
+      "symbol": "ALGOUSDT",
+      "status": "CATALYST",
+      "score": 80,
+      "price": 0.1074,
+      "change_24h_pct": 3.442,
+      "quote_volume_24h": 6661476.9341,
+      "volume_ratio": 1.53,
+      "buy_ratio": 0.711,
+      "resistance": 0.1096,
+      "distance_pct": 2.01,
+      "squeeze": true,
+      "vs_btc_4h": 1.4,
+      "trend_4h": true,
+      "rsi": 50.8,
+      "reasons": [
+        "trending on CoinGecko"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/4380/large/download.png?1696504978",
+      "updated": "2026-12-23T16:53:09.607365+00:00",
+      "variety": 17
+    },
+    {
+      "symbol": "NILUSDT",
+      "status": "CATALYST",
+      "score": 53,
+      "price": 0.03372,
+      "change_24h_pct": 1.437,
+      "quote_volume_24h": 798713.320639,
+      "volume_ratio": 1.64,
+      "buy_ratio": 0.603,
+      "resistance": 0.03452,
+      "distance_pct": 2.32,
+      "squeeze": true,
+      "vs_btc_4h": -0.24,
+      "trend_4h": false,
+      "rsi": 37.6,
+      "reasons": [
+        "24h volume is 52% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/39082/large/nillion.jpg?1723033507",
+      "updated": "2026-12-23T16:53:21.549145+00:00",
+      "variety": 18
+    },
+    {
+      "symbol": "ONDOUSDT",
+      "status": "CATALYST",
+      "score": 52,
+      "price": 0.1557,
+      "change_24h_pct": 6.254,
+      "quote_volume_24h": 10578392.47517,
+      "volume_ratio": 1.72,
+      "buy_ratio": 0.582,
+      "resistance": 0.1592,
+      "distance_pct": 2.2,
+      "squeeze": true,
+      "vs_btc_4h": -0.67,
+      "trend_4h": false,
+      "rsi": 42.6,
+      "reasons": [
+        "trending on CoinGecko"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/26580/large/ONDO.png?1696525656",
+      "updated": "2026-12-23T16:53:22.172507+00:00"
+    },
+    {
+      "symbol": "INITUSDT",
+      "status": "CATALYST",
+      "score": 50,
+      "price": 0.26216,
+      "change_24h_pct": 0.391,
+      "quote_volume_24h": 4748819.481807,
+      "volume_ratio": 1.5,
+      "buy_ratio": 0.753,
+      "resistance": 0.2732,
+      "distance_pct": 4.04,
+      "squeeze": false,
+      "vs_btc_4h": 2.79,
+      "trend_4h": false,
+      "rsi": 60.7,
+      "reasons": [
+        "24h volume is 52% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/40138/large/initia_symbol_white.png?1745511525",
+      "updated": "2026-12-23T16:53:22.590742+00:00",
+      "variety": 19
+    },
+    {
+      "symbol": "ATUSDT",
+      "status": "CATALYST",
+      "score": 33,
+      "price": 0.0424,
+      "change_24h_pct": -1.166,
+      "quote_volume_24h": 1379536.82985,
+      "volume_ratio": 2.34,
+      "buy_ratio": 0.548,
+      "resistance": 0.0446,
+      "distance_pct": 4.93,
+      "squeeze": false,
+      "vs_btc_4h": -1.31,
+      "trend_4h": false,
+      "rsi": 26.3,
+      "reasons": [
+        "24h volume is 43% of market cap"
+      ],
+      "logo_url": "https://coin-images.coingecko.com/coins/images/70222/large/apro.png?1761119633",
+      "updated": "2026-12-23T16:53:25.400383+00:00",
+      "variety": 20
     }
   ],
   "sent": {
@@ -17072,9 +17094,9 @@
     "FLASH:ARKUSDT": "2026-12-16-11",
     "FLASH:BARDUSDT": "2026-12-16-11"
   },
-  "last_run": "2026-12-23T09:35:59.661081+00:00",
+  "last_run": "2026-12-23T16:56:30.383784+00:00",
   "square_day": "2026-12-23",
-  "square_count": 7,
+  "square_count": 15,
   "square_sent": {
     "JSTUSDT|PRE-PUMP": "2026-12-23",
     "FETUSDT|CATALYST": "2026-12-23",
@@ -17082,9 +17104,17 @@
     "LINEAUSDT|PRE-PUMP": "2026-12-23",
     "SENTUSDT|PRE-PUMP": "2026-12-23",
     "ONDOUSDT|CATALYST": "2026-12-23",
-    "PREDICTUSDT|CATALYST": "2026-12-23"
+    "PREDICTUSDT|CATALYST": "2026-12-23",
+    "ENAUSDT|PRE-PUMP": "2026-12-23",
+    "PORTALUSDT|PRE-PUMP": "2026-12-23",
+    "ZAMAUSDT|PRE-PUMP": "2026-12-23",
+    "KAITOUSDT|CATALYST": "2026-12-23",
+    "ALGOUSDT|CATALYST": "2026-12-23",
+    "NILUSDT|CATALYST": "2026-12-23",
+    "INITUSDT|CATALYST": "2026-12-23",
+    "ATUSDT|CATALYST": "2026-12-23"
   },
-  "last_post_epoch": 1798018557.32223,
+  "last_post_epoch": 1798044988.401102,
   "alerted": {
     "JSTUSDT|PRE-PUMP": "2026-12-23",
     "FETUSDT|CATALYST": "2026-12-23",
@@ -17092,7 +17122,15 @@
     "LINEAUSDT|PRE-PUMP": "2026-12-23",
     "SENTUSDT|PRE-PUMP": "2026-12-23",
     "ONDOUSDT|CATALYST": "2026-12-23",
-    "PREDICTUSDT|CATALYST": "2026-12-23"
+    "PREDICTUSDT|CATALYST": "2026-12-23",
+    "ENAUSDT|PRE-PUMP": "2026-12-23",
+    "PORTALUSDT|PRE-PUMP": "2026-12-23",
+    "ZAMAUSDT|PRE-PUMP": "2026-12-23",
+    "KAITOUSDT|CATALYST": "2026-12-23",
+    "ALGOUSDT|CATALYST": "2026-12-23",
+    "NILUSDT|CATALYST": "2026-12-23",
+    "INITUSDT|CATALYST": "2026-12-23",
+    "ATUSDT|CATALYST": "2026-12-23"
   },
   "outcomes": [
     {
@@ -17226,7 +17264,9 @@
       "squeeze": false,
       "vs_btc_4h": -1.13,
       "r_1h": -0.24,
-      "r_4h": -0.16
+      "r_4h": -0.16,
+      "r_24h": 3.89,
+      "max_24h": 4.58
     },
     {
       "symbol": "GPSUSDT",
@@ -17239,7 +17279,9 @@
       "squeeze": true,
       "vs_btc_4h": 1.33,
       "r_1h": -1.26,
-      "r_4h": -1.12
+      "r_4h": -1.12,
+      "r_24h": -0.84,
+      "max_24h": 8.68
     },
     {
       "symbol": "SOLUSDT",
@@ -17252,7 +17294,9 @@
       "squeeze": false,
       "vs_btc_4h": 0.24,
       "r_1h": 0.73,
-      "r_4h": -0.26
+      "r_4h": -0.26,
+      "r_24h": 2.48,
+      "max_24h": 9.27
     },
     {
       "symbol": "OPUSDT",
@@ -17367,7 +17411,9 @@
       "volume_ratio": 2.14,
       "buy_ratio": 0.698,
       "squeeze": true,
-      "vs_btc_4h": 0.92
+      "vs_btc_4h": 0.92,
+      "r_1h": 1.21,
+      "r_4h": 0.0
     },
     {
       "symbol": "LINEAUSDT",
@@ -17378,7 +17424,9 @@
       "volume_ratio": 2.03,
       "buy_ratio": 0.562,
       "squeeze": true,
-      "vs_btc_4h": 0.98
+      "vs_btc_4h": 0.98,
+      "r_1h": -0.43,
+      "r_4h": -0.97
     },
     {
       "symbol": "SENTUSDT",
@@ -17389,7 +17437,9 @@
       "volume_ratio": 2.11,
       "buy_ratio": 0.685,
       "squeeze": false,
-      "vs_btc_4h": 0.25
+      "vs_btc_4h": 0.25,
+      "r_1h": -0.67,
+      "r_4h": -4.68
     },
     {
       "symbol": "ONDOUSDT",
@@ -17400,7 +17450,9 @@
       "volume_ratio": 1.91,
       "buy_ratio": 0.628,
       "squeeze": true,
-      "vs_btc_4h": 2.74
+      "vs_btc_4h": 2.74,
+      "r_1h": -1.89,
+      "r_4h": -1.2
     },
     {
       "symbol": "PREDICTUSDT",
@@ -17411,7 +17463,97 @@
       "volume_ratio": 3.09,
       "buy_ratio": 0.645,
       "squeeze": false,
-      "vs_btc_4h": -2.82
+      "vs_btc_4h": -2.82,
+      "r_1h": -0.32,
+      "r_4h": -0.2
+    },
+    {
+      "symbol": "ENAUSDT",
+      "status": "PRE-PUMP",
+      "time_ms": 1798044807373,
+      "price": 0.1232,
+      "score": 85,
+      "volume_ratio": 1.59,
+      "buy_ratio": 0.569,
+      "squeeze": true,
+      "vs_btc_4h": 2.53
+    },
+    {
+      "symbol": "PORTALUSDT",
+      "status": "PRE-PUMP",
+      "time_ms": 1798044808292,
+      "price": 0.0146,
+      "score": 76,
+      "volume_ratio": 1.73,
+      "buy_ratio": 0.567,
+      "squeeze": true,
+      "vs_btc_4h": 2.25
+    },
+    {
+      "symbol": "ZAMAUSDT",
+      "status": "PRE-PUMP",
+      "time_ms": 1798044809511,
+      "price": 0.03045,
+      "score": 72,
+      "volume_ratio": 1.5,
+      "buy_ratio": 0.551,
+      "squeeze": true,
+      "vs_btc_4h": 1.02
+    },
+    {
+      "symbol": "KAITOUSDT",
+      "status": "CATALYST",
+      "time_ms": 1798044810558,
+      "price": 0.1101,
+      "score": 88,
+      "volume_ratio": 1.38,
+      "buy_ratio": 0.619,
+      "squeeze": true,
+      "vs_btc_4h": 1.13
+    },
+    {
+      "symbol": "ALGOUSDT",
+      "status": "CATALYST",
+      "time_ms": 1798044811546,
+      "price": 0.1074,
+      "score": 80,
+      "volume_ratio": 1.53,
+      "buy_ratio": 0.711,
+      "squeeze": true,
+      "vs_btc_4h": 1.4
+    },
+    {
+      "symbol": "NILUSDT",
+      "status": "CATALYST",
+      "time_ms": 1798044812295,
+      "price": 0.03372,
+      "score": 53,
+      "volume_ratio": 1.64,
+      "buy_ratio": 0.603,
+      "squeeze": true,
+      "vs_btc_4h": -0.24
+    },
+    {
+      "symbol": "INITUSDT",
+      "status": "CATALYST",
+      "time_ms": 1798044813417,
+      "price": 0.26216,
+      "score": 50,
+      "volume_ratio": 1.5,
+      "buy_ratio": 0.753,
+      "squeeze": false,
+      "vs_btc_4h": 2.79
+    },
+    {
+      "symbol": "ATUSDT",
+      "status": "CATALYST",
+      "time_ms": 1798044814158,
+      "price": 0.0424,
+      "score": 33,
+      "volume_ratio": 2.34,
+      "buy_ratio": 0.548,
+      "squeeze": false,
+      "vs_btc_4h": -1.31
     }
   ],
   "last_posted": {
@@ -17491,7 +17633,57 @@
       "reasons": [
         "recent Binance announcement"
       ]
+    },
+    "ENAUSDT": {
+      "time": 1798044824.083784,
+      "status": "PRE-PUMP",
+      "reasons": []
+    },
+    "PORTALUSDT": {
+      "time": 1798044848.2957513,
+      "status": "PRE-PUMP",
+      "reasons": []
+    },
+    "ZAMAUSDT": {
+      "time": 1798044872.1122503,
+      "status": "PRE-PUMP",
+      "reasons": []
+    },
+    "KAITOUSDT": {
+      "time": 1798044895.8696194,
+      "status": "CATALYST",
+      "reasons": [
+        "24h volume is 76% of market cap"
+      ]
+    },
+    "ALGOUSDT": {
+      "time": 1798044916.4523158,
+      "status": "CATALYST",
+      "reasons": [
+        "trending on CoinGecko"
+      ]
+    },
+    "NILUSDT": {
+      "time": 1798044940.3795786,
+      "status": "CATALYST",
+      "reasons": [
+        "24h volume is 52% of market cap"
+      ]
+    },
+    "INITUSDT": {
+      "time": 1798044964.1479304,
+      "status": "CATALYST",
+      "reasons": [
+        "24h volume is 52% of market cap"
+      ]
+    },
+    "ATUSDT": {
+      "time": 1798044988.4010973,
+      "status": "CATALYST",
+      "reasons": [
+        "24h volume is 43% of market cap"
+      ]
     }
   },
-  "image_counter": 13
+  "image_counter": 21
 }

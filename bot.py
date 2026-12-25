@@ -1,1076 +1,908 @@
-import os
+#!/usr/bin/env python3
+"""
+Crypto Early-Activity Detection Bot (Termux-Ready, Zero External Packages)
+- Python 3 stdlib only (no pip install needed)
+- Uses strictly live public APIs & CLOSED candles (OKX Spot/SWAP, CoinGecko,
+  Binance Vision Spot cross-check, DexScreener, GoPlus Security)
+- Default loop: scans every 15 minutes; skips repeats unless score delta >= 0.40
+
+Usage in Termux:
+  python bot.py --once          # run a single scan now
+  python bot.py                 # loop every 15 minutes (900s)
+  python bot.py --interval 600  # loop every 10 minutes
+  python bot.py --notify        # also send Termux notification (if Termux:API installed)
+  python bot.py --reset-state   # clear deduplication memory
+
+Optional Telegram push alerts (set env vars before running):
+  export TELEGRAM_BOT_TOKEN="your_bot_token"
+  export TELEGRAM_CHAT_ID="your_chat_id"
+"""
+
+import argparse
+import concurrent.futures
+import datetime as dt
 import json
-import re
-import colorsys
 import math
-import hashlib
-import time
+import os
+import shutil
 import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
+import html
+import re
+import uuid
 from datetime import datetime, timezone
 
-import requests
-from io import BytesIO
-import random
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageChops
+# ==================== CONFIG ====================
+REPORT_TZ_HOURS = 6             # Bangladesh Standard Time (UTC+6)
+MIN_VOLUME_USDT = 1_000_000.0   # 24h quote volume floor
+MAX_SPREAD_BPS = 25.0           # max bid-ask spread (0.25%)
+MA4H_EXT_MAX_PCT = 6.0          # [X]% max 4h extension above 20-period MA
+PUMP_24H_MAX_PCT = 15.0         # [Y]% 24h change ceiling
+SELL_TAX_MAX_PCT = 5.0          # [Z]% max sell tax
+TOP10_HOLDER_MAX_PCT = 50.0     # [H]% max top-10 raw holder %
+DEX_LIQ_MIN_USD = 500_000.0     # [L] min DEX liquidity (for non-L1 tokens)
+EXTREME_FUNDING_ABS = 0.0010    # ±0.10% per 8h hard funding cap
+CROWDED_LS_HIGH = 3.00          # L/S ratio high hard cap
+CROWDED_LS_LOW = 0.45           # L/S ratio low hard cap
+MIN_DEPTH_2PCT_USDT = 50_000.0  # min combined ±2% orderbook depth
+WASH_RATIO_MAX = 25.0           # 1h quote vol / combined ±2% depth
+SCORE_THRESHOLD = 4.0           # min score out of 6.0 to report
+PRIOR_QUIET_N = 12              # closed 1h candles for quiet box
+DEDUP_SCORE_DELTA = 0.40        # repeat only if |score delta| >= this
+MAX_STAGE1_PAIRS = 140          # cap scanned pairs for mobile speed
+STAGE2_TOP_N = 35               # deep-score top N by 1h vol ratio
+ENRICH_TOP_N = 6                # run DexScreener/GoPlus/Binance check on top N passed
+DEFAULT_INTERVAL_SEC = 900      # 15 minutes
 
-# =========================================================
-# GEM EYE — Binance Spot Discovery, Technical Analysis & Publishing
-# Spot market only. Futures data is not used for execution.
-# =========================================================
+DATA_DIR = Path.home() / "early_activity_bot"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+STATE_FILE = DATA_DIR / "last_scan_state.json"
+LOG_FILE = DATA_DIR / "latest_report.txt"
+JSON_FILE = DATA_DIR / "latest_scan.json"
 
-BASE = "https://data-api.binance.vision"
-SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "GEM-EYE/6.0"})
-
-STATE = Path("data/state.json")
-OUT = Path("docs/signals.json")
-CHARTS = Path("docs/charts")
-PERF = Path("docs/performance.json")
-
-MIN_SCORE = int(os.getenv("MIN_SCORE", "65"))
-# Quality-first publishing limits: small batches, fewer daily posts, longer spacing.
-MAX_PER_SCAN = int(os.getenv("SQUARE_MAX_PER_SCAN", "15"))   # effectively no per-scan limit
-MAX_PER_DAY = int(os.getenv("SQUARE_MAX_PER_DAY", "15"))
-POST_COOLDOWN_SECONDS = int(os.getenv("POST_COOLDOWN_SECONDS", "0"))   # between scans
-POST_GAP_SECONDS = 15                                                   # inside one scan
-
-# Early-pump filters (starting values: tune them from docs/performance.json)
-MIN_QUOTE_VOLUME = float(os.getenv("MIN_QUOTE_VOLUME", "500000"))
-CHANGE_MIN, CHANGE_MAX = -3.0, 8.0     # 24h change window, %
-MAX_SPREAD_PCT = 0.35
-MIN_VOLUME_RATIO = 1.5                  # last 3 closed 15m candles vs previous 20
-MIN_BUY_RATIO = 0.55                    # taker buy share
-MAX_RESISTANCE_DIST = 3.0               # % below resistance
-SQUEEZE_FACTOR = 0.75
-SCAN_CHANGE_MAX = 40.0                  # widest 24h gain that is still scanned
-CATALYST_VOL_MCAP = 0.30                # 24h volume / market cap
-
-# Exact tokenized-stock / BSTOCK symbols supplied by the user.
-BSTOCK_BLOCKLIST = {
-    "AAOIB", "AAPLB", "ADBEB", "AGPUB", "ALABB", "AMATB", "AMCB",
-    "AMDB", "AMZNB", "ANTB", "ARMB", "ARTYB", "ASMLB", "ASTSB",
-    "AVGOB", "AXTIB", "BABAB", "BBB", "BEB", "BMNRB", "BNCB",
-    "BOTB", "BRKBB", "BYDB", "CBRSB", "COHRB", "COINB", "COSTB",
-    "CRCLB", "CRDOB", "CRMB", "CRWDB", "CRWVB", "CYPHB", "DELLB",
-    "DJTB", "DRAMB", "EWYB", "FLNCB", "FWDIB", "GLWB", "GMEB",
-    "GOOGLB", "GPROB", "GSB", "HIMSB", "HOODB", "HPEB", "IBITB",
-    "IBMB", "IGVB", "INTCB", "INTWB", "IRENB", "JPMB", "KORUB",
-    "KSTRB", "LITEB", "LLYB", "MDBB", "METAB", "MRNAB", "MRVLB",
-    "MSFTB", "MSTRB", "MUB", "MUUB", "MVLLB", "NBISB", "NFLXB",
-    "NOKB", "NVDAB", "ORCLB", "PDDB", "PENGB", "PLTRB", "PYPLB",
-    "QCOMB", "QNTB", "QQQB", "RDDTB", "RKLBB", "SECZB", "SHAZB",
-    "SKDDB", "SKHYB", "SKUUB", "SMCIB", "SMHB", "SNDKB", "SNXXB", "SOXLB",
-    "SOXSB", "SPCXB", "SPYB", "SQQQB", "STXB", "TENCENTB", "TMFB",
-    "TQQQB", "TSLAB", "TSMB", "TTWOB", "USARB", "USDEB", "UVXYB",
-    "VSTB", "WDCB", "WENB", "XIAOMIB", "ZMB"
+EXTRA_EXCLUDES = {
+    "EUR", "GBP", "AUD", "CAD", "CHF", "JPY", "TRY", "BRL", "SGD",
+    "USDT", "USDC", "USDS", "USDE", "DAI", "TUSD", "BUSD", "FDUSD",
+    "PYUSD", "RLUSD", "USDG", "USD1", "USDD", "USDF", "USD0", "EURC",
+    "EURCV", "GHO", "FRAX", "CRVUSD", "GUSD", "USDP", "LUSD", "SUSD",
+    "XAUT", "PAXG",
 }
 
-# Stablecoin bases. This is an exclusion set, not a ticker-suffix rule.
-STABLECOINS = {
-    "USDT", "USDC", "BUSD", "FDUSD", "TUSD", "DAI", "USDE",
-    "USDS", "USDP", "USDD", "PYUSD", "USTC", "FRAX", "USDX",
-    "EURC", "EURI", "AEUR", "XUSD", "USDS", "GUSD", "LUSD", "SUSD",
-    "USDX", "USD1", "RLUSD", "USDY", "USDTB"
+CHAIN_TO_GOPLUS = {
+    "ethereum": "1",
+    "bsc": "56",
+    "binance-smart-chain": "56",
+    "polygon": "137",
+    "polygon-pos": "137",
+    "arbitrum": "42161",
+    "arbitrum-one": "42161",
+    "base": "8453",
+    "optimism": "10",
+    "optimistic-ethereum": "10",
+    "avalanche": "43114",
+    "solana": "solana",
 }
-QUOTE_ASSETS = ("USDT", "USDC", "FDUSD", "BUSD", "TUSD", "BTC", "ETH", "BNB")
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; EarlyActivityBot/1.0)"}
+DISCLAIMER = "Not financial advice. Early signals often fail and can reverse quickly. Do your own research."
 
 
-def api(url, params=None):
-    for attempt in range(4):
+# ==================== HELPERS ====================
+def fetch_json(url, timeout=12, retries=2):
+    last_err = None
+    for attempt in range(retries + 1):
         try:
-            response = SESSION.get(url, params=params, timeout=20)
-            if response.status_code in (418, 429):
-                time.sleep(2 + attempt * 3)
-                continue
-            response.raise_for_status()
-            return response.json()
-        except Exception as exc:
-            if attempt == 3:
-                print("API ERROR:", url, str(exc)[:180])
-                return None
-            time.sleep(1 + attempt)
-    return None
-
-
-def get_base_asset(symbol):
-    symbol = str(symbol).upper().strip()
-    for quote in sorted(QUOTE_ASSETS, key=len, reverse=True):
-        if symbol.endswith(quote):
-            return symbol[:-len(quote)]
-    return symbol
-
-
-def is_excluded_coin(symbol):
-    base = get_base_asset(symbol)
-    return base in BSTOCK_BLOCKLIST or base in STABLECOINS
-
-
-def filter_eligible_coins(rows):
-    return [row for row in rows if not is_excluded_coin(row.get("symbol", ""))]
-
-
-def load_state():
-    try:
-        data = json.loads(STATE.read_text())
-    except Exception:
-        data = {}
-    defaults = {
-        "watchlist": {}, "signals": [], "square_day": "",
-        "square_count": 0, "square_sent": {},
-        "alerted": {}, "outcomes": [], "last_posted": {}, "image_counter": 0
-    }
-    for key, value in defaults.items():
-        if not isinstance(data.get(key), type(value)):
-            data[key] = value
-    return data
-
-
-def save_state(data):
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(data, indent=2))
-    OUT.write_text(json.dumps({
-        "updated": data.get("last_run"),
-        "watchlist": list(data["watchlist"].values()),
-        "signals": data["signals"][-500:]
-    }, indent=2))
-
-
-def klines(symbol, interval, limit=160):
-    """Return CLOSED candles only, so volume and breakouts cannot repaint."""
-    rows = api(BASE + "/api/v3/klines", {
-        "symbol": symbol, "interval": interval, "limit": limit
-    }) or []
-    now_ms = int(time.time() * 1000)
-    return [row for row in rows if int(row[6]) < now_ms]
-
-
-def ema(values, period):
-    if len(values) < period:
-        return 0.0
-    multiplier = 2 / (period + 1)
-    result = sum(values[:period]) / period
-    for value in values[period:]:
-        result = (value - result) * multiplier + result
-    return result
-
-
-def rsi(values, period=14):
-    if len(values) <= period:
-        return 50.0
-    gains, losses = [], []
-    for old, new in zip(values[-period-1:-1], values[-period:]):
-        delta = new - old
-        gains.append(max(delta, 0))
-        losses.append(max(-delta, 0))
-    avg_loss = sum(losses) / period
-    if avg_loss == 0:
-        return 100.0
-    return 100 - (100 / (1 + (sum(gains) / period) / avg_loss))
-
-
-def return_4h(candles):
-    """% change over the last 16 closed 15m candles."""
-    if len(candles) < 17:
-        return 0.0
-    return (float(candles[-1][4]) / float(candles[-17][4]) - 1) * 100
-
-
-def is_squeezed(highs, lows):
-    """Range of the 20 candles before the trigger vs the three blocks before it."""
-    def block(start, end):
-        low = min(lows[start:end])
-        return (max(highs[start:end]) - low) / max(low, 1e-12)
-    recent = block(-23, -3)
-    older = (block(-83, -63) + block(-63, -43) + block(-43, -23)) / 3
-    return recent < older * SQUEEZE_FACTOR
-
-
-def is_stable_like(row):
-    """Catches new stablecoins by behaviour: ~$1 price and almost no movement."""
-    try:
-        last = float(row.get("lastPrice", 0))
-        high, low = float(row.get("highPrice", 0)), float(row.get("lowPrice", 0))
-    except (TypeError, ValueError):
-        return False
-    return 0.95 <= last <= 1.05 and low > 0 and (high - low) / low < 0.01
-
-
-def get_intel():
-    """Free 'reason to pump' data. Every source may fail; the scan still works."""
-    intel = {"market": {}, "trending": set(), "listings": set()}
-    try:
-        for page in (1, 2, 3, 4):
-            rows = api("https://api.coingecko.com/api/v3/coins/markets", {
-                "vs_currency": "usd", "order": "market_cap_desc",
-                "per_page": 250, "page": page}) or []
-            for item in rows:
-                symbol = str(item.get("symbol", "")).upper()
-                if symbol and symbol not in intel["market"]:
-                    intel["market"][symbol] = {
-                        "image": item.get("image"),
-                        "mcap": float(item.get("market_cap") or 0),
-                        "volume": float(item.get("total_volume") or 0)}
-            time.sleep(1.5)
-    except Exception as exc:
-        print("CoinGecko markets unavailable:", str(exc)[:100])
-    try:
-        data = api("https://api.coingecko.com/api/v3/search/trending") or {}
-        for entry in data.get("coins", []):
-            intel["trending"].add(str(entry["item"]["symbol"]).upper())
-    except Exception as exc:
-        print("CoinGecko trending unavailable:", str(exc)[:100])
-    try:
-        data = api("https://www.binance.com/bapi/composite/v1/public/cms/article/list/query",
-                   {"type": 1, "catalogId": 48, "pageNo": 1, "pageSize": 20}) or {}
-        for article in data["data"]["catalogs"][0]["articles"]:
-            title = article.get("title", "")
-            if re.search(r"list|airdrop|launch|seed tag|monitoring", title, re.I):
-                intel["listings"].update(re.findall(r"\(([A-Z0-9]{2,12})\)", title))
-    except Exception as exc:
-        print("Binance announcements unavailable:", str(exc)[:100])
-    print("Intel | market:", len(intel["market"]), "| trending:",
-          len(intel["trending"]), "| announcements:", len(intel["listings"]))
-    return intel
-
-
-def find_reasons(coin, intel):
-    reasons = []
-    info = intel["market"].get(coin)
-    if info and info["mcap"] > 0:
-        ratio = info["volume"] / info["mcap"]
-        if ratio >= CATALYST_VOL_MCAP:
-            reasons.append(f"24h volume is {ratio * 100:.0f}% of market cap")
-    if coin in intel["trending"]:
-        reasons.append("trending on CoinGecko")
-    if coin in intel["listings"]:
-        reasons.append("recent Binance announcement")
-    return reasons
-
-
-def analyze(row, btc_return, intel):
-    symbol = row["symbol"]
-    change = float(row["priceChangePercent"])
-    quote_volume = float(row["quoteVolume"])
-
-    m15 = klines(symbol, "15m")
-    if len(m15) < 110:
-        return None
-    highs = [float(x[2]) for x in m15]
-    lows = [float(x[3]) for x in m15]
-    closes = [float(x[4]) for x in m15]
-    volumes = [float(x[5]) for x in m15]
-    price = closes[-1]
-
-    base_volume = sum(volumes[-23:-3]) / 20
-    if base_volume <= 0:
-        return None
-    volume_ratio = (sum(volumes[-3:]) / 3) / base_volume
-    last_volume_ratio = volumes[-1] / max(sum(volumes[-21:-1]) / 20, 1e-12)
-    recent_total = sum(volumes[-3:])
-    buy_ratio = (sum(float(x[9]) for x in m15[-3:]) / recent_total
-                 if recent_total else 0.0)
-
-    # Cheap gate: every tier needs some real buying activity right now.
-    if volume_ratio < 1.3 or buy_ratio < 0.52:
-        return None
-
-    resistance = max(highs[-49:-1])
-    breakout = price > resistance
-    distance = (max(highs[-48:]) - price) / max(highs[-48:]) * 100
-    reasons = find_reasons(tag_name(symbol), intel)
-
-    h1 = [float(x[4]) for x in klines(symbol, "1h")]
-    h4 = [float(x[4]) for x in klines(symbol, "4h")]
-    if len(h1) < 60 or len(h4) < 30:
-        return None
-    trend_1h = h1[-1] > ema(h1, 20)
-    trend_4h = h4[-1] > ema(h4, 20)
-    squeezed = is_squeezed(highs, lows)
-    relative = return_4h(m15) - btc_return
-    rsi_value = rsi(closes)
-
-    score = max(0, round(
-        min(25, 15 + (volume_ratio - MIN_VOLUME_RATIO) * 8)
-        + min(20, 12 + (buy_ratio - MIN_BUY_RATIO) * 100)
-        + (20 if squeezed else 0)
-        + (15 if relative > 0 else 0)
-        + (10 if trend_1h else 0)
-        + (10 if trend_4h else 0)
-    ))
-
-    status = "REJECTED"
-    early = (CHANGE_MIN <= change <= CHANGE_MAX and score >= MIN_SCORE
-             and rsi_value <= 75 and trend_1h
-             and volume_ratio >= MIN_VOLUME_RATIO and buy_ratio >= MIN_BUY_RATIO
-             and (breakout or distance <= MAX_RESISTANCE_DIST))
-    if early and breakout and last_volume_ratio >= 1.8 and relative > 0:
-        status = "CONFIRMED"
-    elif early and not breakout:
-        status = "PRE-PUMP"
-    elif reasons and -3 <= change <= 25 and rsi_value <= 80:
-        status = "CATALYST"
-    elif (CHANGE_MAX < change <= SCAN_CHANGE_MAX and trend_1h and relative > 0
-          and volume_ratio >= MIN_VOLUME_RATIO and buy_ratio >= MIN_BUY_RATIO
-          and rsi_value <= 82 and score >= MIN_SCORE):
-        status = "MOMENTUM"
-
-    return {
-        "symbol": symbol, "status": status, "score": score,
-        "price": price, "change_24h_pct": change,
-        "quote_volume_24h": quote_volume,
-        "volume_ratio": round(volume_ratio, 2),
-        "buy_ratio": round(buy_ratio, 3),
-        "resistance": resistance,
-        "distance_pct": round(distance, 2),
-        "squeeze": squeezed, "vs_btc_4h": round(relative, 2),
-        "trend_4h": trend_4h, "rsi": round(rsi_value, 1),
-        "reasons": reasons,
-        "logo_url": (intel["market"].get(tag_name(symbol)) or {}).get("image"),
-        "chart_closes": closes[-64:],
-        "updated": datetime.now(timezone.utc).isoformat()
-    }
-
-
-# ---------------------------------------------------------
-# Colorful coin poster
-# ---------------------------------------------------------
-def load_font(size, bold=True):
-    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    for path in ("/usr/share/fonts/truetype/dejavu/" + name, name):
-        try:
-            return ImageFont.truetype(path, size)
-        except OSError:
-            continue
-    return ImageFont.load_default(size)
-
-
-def fit_font(draw, text, max_width, size):
-    font = load_font(size)
-    while size > 20 and draw.textlength(text, font=font) > max_width:
-        size -= 4
-        font = load_font(size)
-    return font
-
-
-def hsv(hue, sat, val):
-    return tuple(int(c * 255) for c in colorsys.hsv_to_rgb(hue % 1.0, sat, val))
-
-
-def mix(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
-
-
-def fetch_logo(url):
-    if not url:
-        return None
-    try:
-        response = SESSION.get(url, timeout=15)
-        response.raise_for_status()
-        return Image.open(BytesIO(response.content)).convert("RGBA")
-    except Exception:
-        return None
-
-
-# ---------------------------------------------------------
-# Premium poster: 8 color themes x random element sets. Consecutive posts
-# always use different themes (see "variety" counter in main()).
-# ---------------------------------------------------------
-THEMES = [
-    dict(bg=((12, 8, 46), (6, 34, 52)), acc=((120, 255, 110), (255, 200, 70), (90, 230, 255), (190, 110, 255)),
-         up=(80, 255, 140), down=(255, 90, 110), metal=((255, 238, 160), (178, 118, 22)), face=((150, 70, 255), (60, 120, 255))),
-    dict(bg=((6, 10, 48), (36, 8, 64)), acc=((70, 230, 255), (255, 80, 170), (150, 120, 255), (255, 230, 90)),
-         up=(70, 240, 255), down=(255, 80, 150), metal=((244, 250, 255), (110, 130, 165)), face=((0, 170, 255), (140, 60, 255))),
-    dict(bg=((46, 8, 30), (60, 20, 8)), acc=((255, 150, 60), (255, 80, 120), (255, 220, 90), (190, 90, 255)),
-         up=(255, 210, 80), down=(255, 70, 110), metal=((255, 222, 196), (176, 92, 72)), face=((255, 80, 100), (255, 150, 40))),
-    dict(bg=((4, 34, 30), (6, 20, 46)), acc=((60, 255, 170), (255, 215, 90), (70, 200, 255), (170, 255, 90)),
-         up=(60, 255, 170), down=(255, 100, 100), metal=((255, 238, 160), (178, 118, 22)), face=((0, 180, 115), (20, 120, 210))),
-    dict(bg=((6, 22, 50), (10, 44, 64)), acc=((120, 240, 255), (190, 200, 255), (255, 255, 255), (120, 255, 220)),
-         up=(120, 255, 230), down=(255, 120, 160), metal=((240, 250, 255), (100, 140, 180)), face=((40, 150, 255), (80, 230, 230))),
-    dict(bg=((44, 6, 20), (16, 10, 46)), acc=((255, 90, 90), (255, 200, 80), (255, 120, 200), (120, 200, 255)),
-         up=(120, 255, 160), down=(255, 90, 90), metal=((255, 232, 150), (170, 110, 24)), face=((225, 30, 90), (130, 30, 170))),
-    dict(bg=((26, 8, 56), (52, 10, 64)), acc=((230, 120, 255), (120, 200, 255), (255, 215, 110), (120, 255, 190)),
-         up=(150, 255, 200), down=(255, 100, 170), metal=((252, 238, 255), (136, 104, 176)), face=((175, 60, 255), (255, 80, 200))),
-    dict(bg=((8, 32, 18), (34, 32, 6)), acc=((190, 255, 70), (70, 255, 200), (255, 200, 60), (120, 170, 255)),
-         up=(190, 255, 80), down=(255, 110, 90), metal=((255, 208, 146), (144, 84, 32)), face=((70, 180, 40), (0, 160, 160))),
-]
-
-
-def glow_layer(image, painter, blur=14, boost=1.0):
-    """painter(draw) draws on a transparent layer; result = glow + crisp copy."""
-    w, h = image.size
-    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    painter(ImageDraw.Draw(layer))
-    if blur:
-        halo = layer.filter(ImageFilter.GaussianBlur(blur))
-        if boost != 1.0:
-            halo.putalpha(halo.getchannel("A").point(lambda v: min(255, int(v * boost))))
-        image.alpha_composite(halo)
-    image.alpha_composite(layer)
-
-
-def aa_paste(image, size, painter, pos, angle=0, S=3, shrink=1.0):
-    """Draw an element at S x scale on its own canvas, rotate, shrink, paste."""
-    w, h = size
-    layer = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
-    painter(ImageDraw.Draw(layer), S)
-    if angle:
-        layer = layer.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
-    layer = layer.resize((int(layer.width * shrink / S), int(layer.height * shrink / S)), Image.Resampling.LANCZOS)
-    padded = Image.new("RGBA", (layer.width + 120, layer.height + 120), (0, 0, 0, 0))
-    padded.alpha_composite(layer, (60, 60))
-    layer = padded
-    halo = layer.filter(ImageFilter.GaussianBlur(18))
-    x, y = pos[0] - layer.width // 2, pos[1] - layer.height // 2
-    image.alpha_composite(halo, (x, y))
-    image.alpha_composite(layer, (x, y))
-
-
-def el_rocket(image, x, y, scale, th, rng):
-    a, b = th["acc"][rng.randint(0, 3)], th["acc"][rng.randint(0, 3)]
-    def paint(d, S):
-        s = lambda *v: tuple(int(i * S) for i in v)
-        d.polygon([s(105, 420), s(150, 600), s(195, 420)], fill=(255, 140, 40, 255))
-        d.polygon([s(122, 420), s(150, 540), s(178, 420)], fill=(255, 220, 80, 255))
-        d.polygon([s(136, 420), s(150, 480), s(164, 420)], fill=(255, 255, 240, 255))
-        d.polygon([s(92, 320), s(30, 440), s(108, 420)], fill=b + (255,))
-        d.polygon([s(208, 320), s(270, 440), s(192, 420)], fill=b + (255,))
-        body = Image.new("L", (300 * S, 600 * S), 0)
-        ImageDraw.Draw(body).ellipse(s(88, 40, 212, 440), fill=255)
-        base = Image.new("RGBA", body.size, (238, 242, 255, 255))
-        bd = ImageDraw.Draw(base)
-        bd.rectangle(s(0, 0, 300, 190), fill=a + (255,))
-        bd.rectangle(s(0, 335, 300, 358), fill=b + (255,))
-        shade = Image.new("RGBA", base.size, (0, 0, 0, 0))
-        ImageDraw.Draw(shade).rectangle(s(150, 0, 300, 600), fill=(0, 0, 40, 55))
-        base.alpha_composite(shade)
-        base.putalpha(body)
-        d._image.alpha_composite(base)
-        d.ellipse(s(112, 214, 188, 290), fill=(255, 235, 170, 255))
-        d.ellipse(s(120, 222, 180, 282), fill=(60, 200, 255, 255))
-        d.ellipse(s(130, 230, 150, 250), fill=(255, 255, 255, 160))
-    aa_paste(image, (300, 600), paint, (x, y), angle=-32, shrink=0.62)
-    # rescale handled by caller via 'scale' (kept for API symmetry)
-
-
-def el_candles(image, x, y, scale, th, rng):
-    n = rng.randint(6, 8)
-    def paint(draw):
-        px, base = x - n * 15 * scale, y + 90 * scale
-        for i in range(n):
-            up = rng.random() > 0.3
-            col = th["up"] if up else th["down"]
-            mid = base - i * 18 * scale - rng.randint(0, 30) * scale
-            body = rng.randint(24, 60) * scale
-            cx = px + i * 30 * scale
-            draw.line((cx, mid - body - 22 * scale, cx, mid + 22 * scale), fill=col + (255,), width=int(4 * scale))
-            draw.rounded_rectangle((cx - 9 * scale, mid - body, cx + 9 * scale, mid), radius=3, fill=col + (255,))
-    glow_layer(image, paint, blur=10, boost=1.4)
-
-
-def el_arrows(image, x, y, scale, th, rng):
-    col = th["up"]
-    pts = [(x - 110 * scale, y + 90 * scale)]
-    for i in range(1, 6):
-        pts.append((pts[-1][0] + 42 * scale, pts[-1][1] - (30 if i % 2 else -6) * scale - rng.randint(0, 14) * scale))
-    def paint(d):
-        d.line(pts, fill=col + (255,), width=int(9 * scale), joint="curve")
-        (x1, y1), (x0, y0) = pts[-1], pts[-2]
-        d.polygon([(x1 + 34 * scale, y1 - 34 * scale), (x1 - 14 * scale, y1 - 14 * scale), (x1 + 12 * scale, y1 + 12 * scale)], fill=col + (255,))
-    glow_layer(image, paint, blur=9, boost=1.3)
-
-
-def el_gem(image, x, y, scale, th, rng):
-    col = th["acc"][rng.randint(0, 3)]
-    r = 48 * scale
-    light, dark = mix(col, (255, 255, 255), 0.55), mix(col, (0, 0, 0), 0.45)
-    def paint(d, S):
-        c = lambda dx, dy: ((r + dx * r) * S, (r + dy * r) * S)
-        d.polygon([c(-.8, -.35), c(-.45, -.8), c(.45, -.8), c(.8, -.35)], fill=light + (255,))
-        d.polygon([c(-.8, -.35), c(.8, -.35), c(0, .9)], fill=col + (255,))
-        d.polygon([c(-.8, -.35), c(-.2, -.35), c(0, .9)], fill=dark + (255,))
-        d.polygon([c(-.45, -.8), c(0, -.35), c(-.2, -.35), c(-.8, -.35)], fill=(255, 255, 255, 140))
-        d.polygon([c(.45, -.8), c(0, -.35), c(.8, -.35)], fill=mix(col, (255, 255, 255), 0.25) + (255,))
-    aa_paste(image, (int(r * 2), int(r * 2)), paint, (int(x), int(y)), angle=rng.randint(-25, 25), S=4)
-
-
-def el_minicoin(image, x, y, scale, th, rng):
-    r = int(40 * scale)
-    def paint(d, S):
-        d.ellipse((0, 0, 2 * r * S, 2 * r * S), fill=th["metal"][1] + (255,))
-        d.ellipse((3 * S, 3 * S, (2 * r - 3) * S, (2 * r - 3) * S), fill=th["metal"][0] + (255,))
-        d.ellipse((10 * S, 10 * S, (2 * r - 10) * S, (2 * r - 10) * S), fill=mix(th["metal"][0], th["metal"][1], 0.35) + (255,))
-        d.ellipse((18 * S, 18 * S, (2 * r - 18) * S, (2 * r - 18) * S), outline=th["metal"][0] + (255,), width=3 * S)
-    aa_paste(image, (2 * r, 2 * r), paint, (int(x), int(y)), angle=0, S=4)
-
-
-def el_bolt(image, x, y, scale, th, rng):
-    col = th["acc"][1]
-    pts = [(0, -60), (-28, 6), (-4, 6), (-18, 60), (30, -10), (4, -10), (22, -60)]
-    def paint(d):
-        d.polygon([(x + px * scale, y + py * scale) for px, py in pts], fill=col + (255,))
-    glow_layer(image, paint, blur=12, boost=1.5)
-
-
-def el_star(image, x, y, scale, th, rng):
-    r = 20 * scale
-    col = (255, 255, 255)
-    def paint(d):
-        k = 0.22
-        d.polygon([(x, y - r), (x + r * k, y - r * k), (x + r, y), (x + r * k, y + r * k),
-                   (x, y + r), (x - r * k, y + r * k), (x - r, y), (x - r * k, y - r * k)], fill=col + (255,))
-    glow_layer(image, paint, blur=8, boost=1.6)
-
-
-def ribbon_waves(image, th, rng):
-    w, h = image.size
-    for i in range(4):
-        col = th["acc"][i % 4]
-        base = rng.randint(330, 560)
-        amp, freq, phase = rng.randint(30, 80), rng.uniform(0.004, 0.009), rng.uniform(0, 6.28)
-        def paint(d, col=col, base=base, amp=amp, freq=freq, phase=phase):
-            for t in range(3):
-                pts = [(x, base + t * 11 + amp * math.sin(x * freq + phase + t * 0.5)
-                        + 0.25 * amp * math.sin(x * freq * 2.3)) for x in range(0, w + 8, 8)]
-                d.line(pts, fill=col + (150 - t * 40,), width=5 - t, joint="curve")
-        glow_layer(image, paint, blur=9, boost=1.2)
-
-
-def background(size, th, rng):
-    c1, c2 = th["bg"]
-    base = Image.linear_gradient("L").resize((size, size))
-    image = ImageOps.colorize(base, c1, c2).convert("RGBA")
-    orbs = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    od = ImageDraw.Draw(orbs)
-    for i in range(6):
-        x, y, r = rng.randint(0, size), rng.randint(0, size), rng.randint(140, 300)
-        od.ellipse((x - r, y - r, x + r, y + r), fill=th["acc"][i % 4] + (70,))
-    image.alpha_composite(orbs.filter(ImageFilter.GaussianBlur(90)))
-    grid = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(grid)
-    style = rng.choice(("square", "floor", "dots"))
-    if style == "square":
-        for i in range(0, size, 54):
-            gd.line((i, 0, i, size), fill=(255, 255, 255, 14))
-            gd.line((0, i, size, i), fill=(255, 255, 255, 14))
-    elif style == "floor":
-        horizon = 640
-        for i in range(-12, 13):
-            gd.line((540 + i * 40, horizon, 540 + i * 190, size), fill=(255, 255, 255, 22))
-        for k in range(1, 9):
-            y = horizon + (k / 8) ** 2 * (size - horizon)
-            gd.line((0, y, size, y), fill=(255, 255, 255, 22))
-    else:
-        for x in range(30, size, 46):
-            for y in range(30, size, 46):
-                gd.ellipse((x, y, x + 3, y + 3), fill=(255, 255, 255, 40))
-    image.alpha_composite(grid)
-    bokeh = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(bokeh)
-    for _ in range(26):
-        x, y, r = rng.randint(0, size), rng.randint(0, size), rng.randint(8, 34)
-        bd.ellipse((x - r, y - r, x + r, y + r), fill=rng.choice(th["acc"]) + (rng.randint(25, 70),))
-    image.alpha_composite(bokeh.filter(ImageFilter.GaussianBlur(5)))
-    return image
-
-
-def draw_coin(image, cx, cy, radius, th, logo, letters, font):
-    S, pad = 4, 70
-    d = (radius + pad) * 2
-    canvas = Image.new("RGBA", (d * S, d * S), (0, 0, 0, 0))
-    c = ImageDraw.Draw(canvas)
-    mid, R = d * S // 2, radius * S
-    light, dark = th["metal"]
-    f1, f2 = th["face"]
-    thick = int(R * 0.07)
-    c.ellipse((mid - R + thick, mid - R + thick * 2, mid + R + thick, mid + R + thick * 2), fill=mix(dark, (0, 0, 0), 0.45))   # coin edge
-    for i in range(60):                                                                    # metal rim
-        t = i / 59
-        r = int(R * (1 - t * 0.9))
-        off = int(R * 0.18 * t)
-        c.ellipse((mid - r - off, mid - r - off, mid + r - off, mid + r - off), fill=mix(dark, light, t ** 0.7))
-    rim = int(R * 0.86)
-    c.ellipse((mid - rim, mid - rim, mid + rim, mid + rim), fill=mix(dark, (0, 0, 0), 0.35))
-    ring = int(R * 0.81)
-    c.ellipse((mid - ring, mid - ring, mid + ring, mid + ring), fill=th["acc"][2])              # neon ring
-    face = int(R * 0.76)
-    for i in range(50):                                                                    # face gradient
-        t = i / 49
-        r = int(face * (1 - t * 0.95))
-        off = int(face * 0.20 * t)
-        c.ellipse((mid - r - off, mid - r - off, mid + r - off, mid + r - off), fill=mix(f2, f1, t) if t < .5 else mix(f1, mix(f1, (255, 255, 255), .5), (t - .5) * 2))
-    if logo is not None:
-        plate = int(R * 0.54)
-        c.ellipse((mid - plate, mid - plate, mid + plate, mid + plate), fill=(255, 255, 255, 255))
-        side = int(plate * 1.6)
-        fitted = ImageOps.contain(logo, (side, side), Image.Resampling.LANCZOS)
-        canvas.alpha_composite(fitted, (mid - fitted.width // 2, mid - fitted.height // 2))
-    else:
-        text, size = letters[:5], int(R * 0.62)
-        big = ImageFont.truetype(font.path, size)
-        while size > 24 and c.textlength(text, font=big) > face * 1.5:
-            size -= 8
-            big = ImageFont.truetype(font.path, size)
-        c.text((mid + 6, mid + 10), text, font=big, fill=(20, 10, 70, 150), anchor="mm")
-        c.text((mid, mid), text, font=big, fill=(255, 255, 255, 255), anchor="mm")
-    gloss = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    ImageDraw.Draw(gloss).ellipse((mid - R * 0.9, mid - R * 1.15, mid + R * 0.3, mid - R * 0.1), fill=(255, 255, 255, 46))
-    clip = Image.new("L", canvas.size, 0)
-    ImageDraw.Draw(clip).ellipse((mid - R, mid - R, mid + R, mid + R), fill=255)
-    gloss.putalpha(ImageChops.multiply(gloss.getchannel("A"), clip))
-    canvas.alpha_composite(gloss)
-    coin = canvas.resize((d, d), Image.Resampling.LANCZOS)
-    w, h = image.size
-    halo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(halo).ellipse((cx - radius - 20, cy - radius - 20, cx + radius + 20, cy + radius + 20), fill=th["acc"][0] + (190,))
-    image.alpha_composite(halo.filter(ImageFilter.GaussianBlur(60)))
-    image.alpha_composite(coin, (cx - d // 2, cy - d // 2))
-
-
-def outlined_name(image, center, text, font, th):
-    w, h = image.size
-    inner = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(inner).text(center, text, font=font, fill=255, anchor="mm")
-    outer = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(outer).text(center, text, font=font, fill=255, anchor="mm", stroke_width=11)
-    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    shadow.putalpha(ImageChops.offset(outer, 0, 12).filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .75)))
-    image.alpha_composite(shadow)
-    halo = Image.new("RGBA", (w, h), th["acc"][0] + (0,))
-    halo.putalpha(outer.filter(ImageFilter.GaussianBlur(26)).point(lambda v: min(255, int(v * 1.5))))
-    image.alpha_composite(halo)
-    x0, y0, x1, y1 = outer.getbbox()
-    rim = ImageOps.colorize(Image.linear_gradient("L").resize((x1 - x0, y1 - y0)), th["metal"][0], th["metal"][1]).convert("RGBA")
-    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0)); layer.paste(rim, (x0, y0)); layer.putalpha(outer)
-    image.alpha_composite(layer)
-    ix0, iy0, ix1, iy1 = inner.getbbox()
-    fill = ImageOps.colorize(Image.linear_gradient("L").resize((ix1 - ix0, iy1 - iy0)), (255, 255, 255), (206, 214, 255)).convert("RGBA")
-    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0)); layer.paste(fill, (ix0, iy0)); layer.putalpha(inner)
-    image.alpha_composite(layer)
-
-
-def make_image(signal, filename):
-    CHARTS.mkdir(parents=True, exist_ok=True)
-    size = 1080
-    coin = tag_name(signal["symbol"])
-    day = datetime.now(timezone.utc).strftime("%Y%m%d")
-    variety = int(signal.get("variety", 0) or 0)
-    seed = hashlib.sha256(f"{coin}|{signal['status']}|{day}|{variety}".encode()).digest()
-    rng = random.Random(seed)
-    th = THEMES[(variety * 3 + seed[0]) % len(THEMES)]   # step 3 never repeats back-to-back
-
-    image = background(size, th, rng)
-    ribbon_waves(image, th, rng)
-
-    # Random element set: different every post.
-    left = rng.choice((el_candles, el_gem, el_minicoin, el_arrows))
-    right = rng.choice((el_rocket, el_rocket, el_arrows, el_bolt))
-    extras = rng.sample((el_gem, el_minicoin, el_star, el_star, el_bolt), 3)
-    if right is left:
-        left = el_candles
-    left(image, 200, 650, 1.0, th, rng)
-    right(image, 880, 640, 1.0, th, rng)
-    for fn, (ex, ey) in zip(extras, ((235, 330), (850, 300), (500, 215))):
-        fn(image, ex + rng.randint(-25, 25), ey + rng.randint(-25, 25), 0.8, th, rng)
-    for _ in range(40):
-        ImageDraw.Draw(image).ellipse(((x := rng.randint(40, 1040)) , (y := rng.randint(40, 1040)), x + 3, y + 3),
-                                      fill=(255, 255, 255, rng.randint(70, 200)))
-
-    draw_coin(image, 540, 360, 178, th, fetch_logo(signal.get("logo_url")), coin, load_font(120))
-
-    # border + label + brand
-    border = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(border).rounded_rectangle((28, 28, 1052, 1052), radius=50, outline=th["acc"][2] + (200,), width=4)
-    image.alpha_composite(border.filter(ImageFilter.GaussianBlur(6)))
-    image.alpha_composite(border)
-    draw = ImageDraw.Draw(image)
-
-    status = signal["status"]
-    label = {"CONFIRMED": "Breakout Alert", "MOMENTUM": "Momentum Run",
-             "CATALYST": "Catalyst Watch"}.get(status, "Early Watch")
-    lf = load_font(42)
-    lw = draw.textlength(label, font=lf) + 100
-    glow_layer(image, lambda d: d.rounded_rectangle((70, 70, 70 + lw, 150), radius=40, fill=th["acc"][0] + (255,)), blur=14)
-    draw = ImageDraw.Draw(image)
-    draw.text((70 + lw / 2, 110), label, font=lf, fill=(12, 16, 36), anchor="mm")
-    brand = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(brand).rounded_rectangle((770, 72, 1010, 148), radius=22, fill=(10, 16, 40, 200),
-                                            outline=th["acc"][2] + (255,), width=3)
-    image.alpha_composite(brand)
-    draw = ImageDraw.Draw(image)
-    draw.polygon([(802, 100), (818, 88), (834, 100), (818, 124)], fill=th["acc"][2])
-    draw.text((850, 110), "GEM EYE", font=load_font(30), fill=(255, 255, 255), anchor="lm")
-
-    name = "$" + coin
-    outlined_name(image, (540, 640), name, fit_font(draw, name, 820, 170), th)
-    draw = ImageDraw.Draw(image)
-
-    closes = signal.get("chart_closes") or []
-    if len(closes) > 1:
-        low, high = min(closes), max(closes)
-        span = max(high - low, 1e-12)
-        pts = [(90 + i * 900 / (len(closes) - 1), 905 - (v - low) / span * 120) for i, v in enumerate(closes)]
-        col = th["up"]
-        if rng.random() < 0.5:
-            glow_layer(image, lambda d: d.line(pts, fill=col + (255,), width=7, joint="curve"), blur=9, boost=1.4)
-            area = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-            ImageDraw.Draw(area).polygon(pts + [(990, 920), (90, 920)], fill=col + (50,))
-            image.alpha_composite(area)
-        else:
-            def bars(d):
-                for i, (px, py) in enumerate(pts[::2]):
-                    d.rounded_rectangle((px - 6, py, px + 6, 920), radius=5, fill=col + (200,))
-            glow_layer(image, bars, blur=8)
-        draw = ImageDraw.Draw(image)
-        x, y = pts[-1]
-        draw.ellipse((x - 12, y - 12, x + 12, y + 12), fill=(255, 255, 255), outline=col, width=5)
-
-    change = signal["change_24h_pct"]
-    stats = (("SCORE", f"{signal['score']}/100", th["acc"][1], (255, 255, 255)),
-             ("24H", f"{change:+.2f}%", th["up"] if change >= 0 else th["down"], th["up"] if change >= 0 else th["down"]),
-             ("VOLUME", f"{signal['volume_ratio']:.1f}x", th["acc"][2], (255, 255, 255)),
-             ("BUYERS", f"{signal['buy_ratio'] * 100:.0f}%", th["acc"][3], (255, 255, 255)))
-    for i, (title, value, edge, vcol) in enumerate(stats):
-        left_x = 62 + i * 245
-        glow_layer(image, lambda d, lx=left_x, e=edge: d.rounded_rectangle((lx, 935, lx + 226, 1020), radius=22, outline=e + (255,), width=4), blur=8)
-        card = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-        ImageDraw.Draw(card).rounded_rectangle((left_x + 3, 938, left_x + 223, 1017), radius=20, fill=(8, 12, 34, 175))
-        image.alpha_composite(card)
-        draw = ImageDraw.Draw(image)
-        draw.text((left_x + 113, 958), title, font=load_font(20), fill=edge, anchor="mm")
-        draw.text((left_x + 113, 995), value, font=fit_font(draw, value, 196, 40), fill=vcol, anchor="mm")
-    draw.text((540, 1040), "Research only  •  Not financial advice", font=load_font(17, bold=False), fill=(200, 205, 230), anchor="mm")
-    image.convert("RGB").save(filename, format="PNG")
-
-
-def tag_name(symbol):
-    base = get_base_asset(symbol)
-    return base.replace("_", "").replace("-", "")
-
-
-def build_post_text(signal, companions=None):
-    """$cashtags appear only at the start or in the middle, never at the end."""
-    coin = "$" + tag_name(signal["symbol"])
-    change = f"{signal['change_24h_pct']:+.2f}%"
-    volume = f"{signal['volume_ratio']:.1f}x"
-    buyers = f"{signal['buy_ratio'] * 100:.0f}%"
-    distance = f"{signal['distance_pct']:.1f}%"
-
-    status = signal["status"]
-    reason = (signal.get("reasons") or ["unusual activity"])[0]
-    if status == "CONFIRMED":
-        openings = [
-            f"{coin} just closed above resistance on 15m with {volume} volume.",
-            f"Breakout on the radar: {coin} cleared its recent high, buyers at {buyers}.",
-            f"Volume is backing {coin} ({volume}) as price moves past resistance.",
-        ]
-        questions = ["Can it hold this level on a retest?",
-                     "Would you wait for a retest first?"]
-        tags = "#Breakout #CryptoAnalysis"
-    elif status == "MOMENTUM":
-        openings = [
-            f"{coin} is already {change} in 24h and volume is still {volume} with buyers at {buyers}.",
-            f"Momentum is still alive in {coin}: {change} today, buyers {buyers}.",
-            f"{coin} keeps attracting volume ({volume}) after a {change} move.",
-        ]
-        questions = ["Chase it, or wait for a pullback?",
-                     "Is this move still early or already crowded?"]
-        tags = "#Momentum #CryptoAnalysis"
-    elif status == "CATALYST":
-        openings = [
-            f"{coin} has a possible catalyst: {reason}.",
-            f"Something is happening in {coin}: {reason}, with {volume} volume.",
-            f"Worth a look: {coin} ({reason}), buyers at {buyers}.",
-        ]
-        questions = ["Is this a real catalyst or just noise?",
-                     "Would you wait for price confirmation?"]
-        tags = "#Catalyst #CryptoAnalysis"
-    else:
-        openings = [
-            f"{coin} is pressing near resistance ({distance} away) with {volume} volume.",
-            f"Early watch: {coin} shows {buyers} taker buying before any breakout.",
-            f"Activity is picking up in {coin}, volume {volume} while 24h is only {change}.",
-        ]
-        questions = ["Will it break out, or get rejected?",
-                     "What trigger are you waiting for?"]
-        tags = "#PrePump #CryptoAnalysis"
-
-    number = int(hashlib.sha256(
-        (coin + datetime.now(timezone.utc).strftime("%Y%m%d")).encode()).hexdigest(), 16)
-    lines = [openings[number % len(openings)],
-             f"24h: {change} | Buyers: {buyers} | Score: {signal['score']}/100"]
-
-    others = []
-    for item in (companions or []):
-        symbol = item.get("symbol", "")
-        if symbol and symbol != signal["symbol"] and not is_excluded_coin(symbol):
-            tag = "$" + tag_name(symbol)
-            if tag not in others:
-                others.append(tag)
-    if others:
-        lines.append("Also watching " + " and ".join(others[:2]) + " on the same scan.")
-
-    lines.append(questions[number % len(questions)])
-    lines.append("Not financial advice.\n" + tags)
-    return "\n".join(lines)
-
-
-# ---------------------------------------------------------
-# Instant Telegram alert and result tracking
-# ---------------------------------------------------------
-def send_telegram(signal, image_path, text):
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode())
+        except Exception as e:
+            last_err = e
+            if attempt < retries:
+                time.sleep(0.5 * (attempt + 1))
+    raise last_err
+
+
+def fmt_tz(ts_ms=None):
+    d = dt.datetime.now(dt.timezone.utc) if ts_ms is None else dt.datetime.fromtimestamp(ts_ms / 1000.0, tz=dt.timezone.utc)
+    tz = dt.timezone(dt.timedelta(hours=REPORT_TZ_HOURS))
+    return d.astimezone(tz).strftime(f"%Y-%m-%d %H:%M:%S UTC+{REPORT_TZ_HOURS}")
+
+
+def send_telegram(text):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
         return False
+    # Telegram message limit is 4096 chars; split cleanly
+    chunks = [text[i:i + 3900] for i in range(0, len(text), 3900)]
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    for chunk in chunks:
+        data = urllib.parse.urlencode({"chat_id": chat_id, "text": chunk, "disable_web_page_preview": "true"}).encode()
+        try:
+            req = urllib.request.Request(url, data=data, headers=HEADERS, method="POST")
+            urllib.request.urlopen(req, timeout=12).read()
+        except Exception as e:
+            print(f"[Telegram ERR] {e}", flush=True)
+            return False
+    return True
+
+
+def send_termux_notify(title, body):
+    if not shutil.which("termux-notification"):
+        return False
     try:
-        with open(image_path, "rb") as photo:
-            response = requests.post(
-                f"https://api.telegram.org/bot{token}/sendPhoto",
-                data={"chat_id": chat_id, "caption": text[:1024]},
-                files={"photo": photo}, timeout=30)
-        return response.ok
-    except Exception as exc:
-        print("TELEGRAM ERROR:", type(exc).__name__)   # never print the token URL
+        subprocess.run(
+            ["termux-notification", "--title", title, "--content", body[:500]],
+            timeout=8, check=False
+        )
+        return True
+    except Exception:
         return False
 
 
-def price_after(symbol, start_ms):
-    rows = api(BASE + "/api/v3/klines", {
-        "symbol": symbol, "interval": "1m", "startTime": start_ms, "limit": 1})
-    return float(rows[0][1]) if rows else None
+def sma(vals, n):
+    return (sum(vals[-n:]) / n) if len(vals) >= n else None
 
 
-def update_outcomes(state):
-    """Fill 1h / 4h / 24h results for past signals and write a summary."""
-    now_ms = int(time.time() * 1000)
-    for item in state["outcomes"]:
-        for label, hours in (("1h", 1), ("4h", 4), ("24h", 24)):
-            target = item["time_ms"] + hours * 3600_000
-            if "r_" + label in item or now_ms < target + 60_000:
+def true_ranges(candles):
+    trs = []
+    for i in range(1, len(candles)):
+        pc = candles[i - 1]["c"]
+        trs.append(max(candles[i]["h"] - candles[i]["l"], abs(candles[i]["h"] - pc), abs(candles[i]["l"] - pc)))
+    return trs
+
+
+def parse_closed_candles(raw):
+    """OKX candle: [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]. Closed only."""
+    out = []
+    for r in raw:
+        if len(r) >= 9 and str(r[8]) == "1":
+            out.append({
+                "ts": int(r[0]), "o": float(r[1]), "h": float(r[2]),
+                "l": float(r[3]), "c": float(r[4]), "vol_quote": float(r[7]),
+            })
+    out.sort(key=lambda x: x["ts"])
+    return out
+
+
+def fetch_okx_candles(inst_id, bar, total_needed):
+    all_rows = {}
+    first_limit = min(300, max(total_needed + 2, 100))
+    res = fetch_json(f"https://www.okx.com/api/v5/market/candles?instId={inst_id}&bar={bar}&limit={first_limit}")
+    oldest = None
+    for row in res.get("data") or []:
+        ts = int(row[0])
+        all_rows[ts] = row
+        oldest = ts if (oldest is None or ts < oldest) else oldest
+
+    after = oldest
+    pages = 0
+    while len([r for r in all_rows.values() if str(r[8]) == "1"]) < total_needed and after is not None and pages < 4:
+        pages += 1
+        res = fetch_json(f"https://www.okx.com/api/v5/market/history-candles?instId={inst_id}&bar={bar}&limit=100&after={after}")
+        data = res.get("data") or []
+        if not data:
+            break
+        new_oldest = None
+        for row in data:
+            ts = int(row[0])
+            all_rows.setdefault(ts, row)
+            new_oldest = ts if (new_oldest is None or ts < new_oldest) else new_oldest
+        if new_oldest is None or new_oldest == after:
+            break
+        after = new_oldest
+        time.sleep(0.05)
+    return parse_closed_candles(list(all_rows.values()))
+
+
+# ==================== MARKET DATA ====================
+def get_exclusions():
+    top10_syms = set()
+    top10_list = []
+    stables = set(EXTRA_EXCLUDES)
+    gaps = []
+    try:
+        m = fetch_json("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1")
+        for c in m:
+            rank = c.get("market_cap_rank")
+            if rank and rank <= 10:
+                sym = c["symbol"].upper()
+                top10_syms.add(sym)
+                top10_list.append(sym)
+    except Exception as e:
+        gaps.append(f"CoinGecko top-10 unavailable: {e}")
+
+    try:
+        sc = fetch_json("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&category=stablecoins&order=market_cap_desc&per_page=200&page=1")
+        for c in sc:
+            stables.add(c["symbol"].upper())
+    except Exception as e:
+        gaps.append(f"CoinGecko stablecoins list fallback used: {e}")
+
+    return top10_list, top10_syms, stables, gaps
+
+
+def orderbook_stats(inst_id, ct_val=1.0, is_swap=False):
+    res = fetch_json(f"https://www.okx.com/api/v5/market/books?instId={inst_id}&sz=400")
+    d = (res.get("data") or [{}])[0]
+    bids, asks = d.get("bids") or [], d.get("asks") or []
+    if not bids or not asks:
+        return None
+    bb, ba = float(bids[0][0]), float(asks[0][0])
+    mid = (bb + ba) / 2.0
+    spread_bps = ((ba - bb) / mid * 10000.0) if mid > 0 else 9999.0
+    mult = ct_val if is_swap else 1.0
+    b2 = sum(float(p) * float(s) * mult for p, s, *_ in bids if float(p) >= mid * 0.98)
+    a2 = sum(float(p) * float(s) * mult for p, s, *_ in asks if float(p) <= mid * 1.02)
+    b_cov = (mid - float(bids[-1][0])) / mid * 100.0
+    a_cov = (float(asks[-1][0]) - mid) / mid * 100.0
+    return {
+        "spread_bps": round(spread_bps, 2),
+        "bid_2pct": round(b2, 2),
+        "ask_2pct": round(a2, 2),
+        "total_2pct": round(b2 + a2, 2),
+        "ba_ratio": round(b2 / a2, 3) if a2 > 0 else 0.0,
+        "covers_2pct": (b_cov >= 2.0 and a_cov >= 2.0),
+    }
+
+
+def fetch_futures(swap_id, sym, ct_val):
+    out = {
+        "oi_usd": None, "oi_1h_ccy": None, "oi_4h_ccy": None, "oi_24h_ccy": None,
+        "funding": None, "ls_1h": None, "ls_4h_ago": None,
+        "liq_long": 0.0, "liq_short": 0.0, "liq_n": 0, "gaps": [],
+    }
+    try:
+        rows = sorted(
+            fetch_json(f"https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId={swap_id}&period=1H&limit=30").get("data") or [],
+            key=lambda x: int(x[0]),
+        )
+        if rows:
+            oi_ccy, oi_usd = float(rows[-1][2]), float(rows[-1][3])
+            out["oi_usd"] = round(oi_usd, 2)
+            if len(rows) >= 2 and float(rows[-2][2]) > 0:
+                out["oi_1h_ccy"] = round((oi_ccy - float(rows[-2][2])) / float(rows[-2][2]) * 100, 2)
+            if len(rows) >= 5 and float(rows[-5][2]) > 0:
+                out["oi_4h_ccy"] = round((oi_ccy - float(rows[-5][2])) / float(rows[-5][2]) * 100, 2)
+            if len(rows) >= 25 and float(rows[-25][2]) > 0:
+                out["oi_24h_ccy"] = round((oi_ccy - float(rows[-25][2])) / float(rows[-25][2]) * 100, 2)
+    except Exception as e:
+        out["gaps"].append(f"oi:{e}")
+
+    try:
+        d = (fetch_json(f"https://www.okx.com/api/v5/public/funding-rate?instId={swap_id}").get("data") or [{}])[0]
+        if d.get("fundingRate") is not None:
+            out["funding"] = float(d["fundingRate"])
+    except Exception as e:
+        out["gaps"].append(f"funding:{e}")
+
+    try:
+        rows = sorted(
+            fetch_json(f"https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy={sym}&period=1H").get("data") or [],
+            key=lambda x: int(x[0]),
+        )
+        if rows:
+            out["ls_1h"] = float(rows[-1][1])
+            if len(rows) >= 5:
+                out["ls_4h_ago"] = float(rows[-5][1])
+    except Exception as e:
+        out["gaps"].append(f"ls:{e}")
+
+    try:
+        fam = swap_id.replace("-SWAP", "")
+        r = fetch_json(f"https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&mgnMode=cross&state=filled&instFamily={fam}&limit=100")
+        cutoff = int(time.time() * 1000) - 86400 * 1000
+        l_usd = s_usd = 0.0
+        n = 0
+        for g in r.get("data") or []:
+            for d in g.get("details") or []:
+                if int(d.get("ts") or d.get("time") or 0) < cutoff:
+                    continue
+                notional = float(d.get("sz") or 0) * float(d.get("bkPx") or 0) * ct_val
+                if d.get("posSide") == "long" or (d.get("posSide") in ("net", "", None) and d.get("side") == "sell"):
+                    l_usd += notional
+                else:
+                    s_usd += notional
+                n += 1
+        out["liq_long"], out["liq_short"], out["liq_n"] = round(l_usd, 2), round(s_usd, 2), n
+    except Exception as e:
+        out["gaps"].append(f"liq:{e}")
+    return out
+
+
+# ==================== SCORING ====================
+def analyze_pair(cand):
+    sym = cand["sym"]
+    primary_type = "SPOT" if (cand["spot_id"] and cand["spot_vol"] >= MIN_VOLUME_USDT) else "SWAP"
+    pid = cand["spot_id"] if primary_type == "SPOT" else cand["swap_id"]
+    tk = cand["spot_tk"] if primary_type == "SPOT" else cand["swap_tk"]
+    last = float(tk["last"])
+    open24 = float(tk["open24h"])
+    chg24 = ((last - open24) / open24 * 100.0) if open24 > 0 else 0.0
+
+    res = {
+        "sym": sym,
+        "market": f"OKX {'Spot' if primary_type == 'SPOT' else 'SWAP'}",
+        "pair": pid,
+        "swap_id": cand["swap_id"],
+        "ct_val": cand["ct_val"],
+        "last": last,
+        "chg24h": round(chg24, 2),
+        "spot_vol": round(cand["spot_vol"], 0),
+        "swap_vol": round(cand["swap_vol"], 0),
+        "flags": [],
+        "gaps": [],
+        "rejected": False,
+        "reject_reasons": [],
+    }
+
+    try:
+        c15 = fetch_okx_candles(pid, "15m", 40)
+        c1h = fetch_okx_candles(pid, "1H", 180)
+        c4h = fetch_okx_candles(pid, "4H", 40)
+        c1d = fetch_okx_candles(pid, "1D", 25)
+    except Exception as e:
+        res["gaps"].append(f"candles:{e}")
+        return res
+
+    if len(c1h) < 170 or len(c15) < 22 or len(c4h) < 22 or len(c1d) < 15:
+        res["gaps"].append("insufficient closed candles")
+        return res
+
+    # S1: Volume expansion (closed 1h vs prior 168 closed 1h avg)
+    last_1h = c1h[-1]
+    avg_1h = sum(x["vol_quote"] for x in c1h[-169:-1]) / 168.0
+    vol_r = (last_1h["vol_quote"] / avg_1h) if avg_1h > 0 else 0.0
+    prev_vol_r = (c1h[-2]["vol_quote"] / avg_1h) if avg_1h > 0 else 0.0
+    chg_1h = ((last_1h["c"] - last_1h["o"]) / last_1h["o"] * 100.0) if last_1h["o"] > 0 else 0.0
+    s1 = 1.0 if vol_r >= 3.0 else ((vol_r - 1.5) / 1.5 if vol_r >= 1.5 else 0.0)
+
+    # S2: Quiet-before-move (prior N closed 1h ATR vs 20d ATR scaled by sqrt(24))
+    tr_1d = true_ranges(c1d)
+    atr_20d = sum(tr_1d[-20:]) / min(20, len(tr_1d))
+    atr_1h_eq = atr_20d / math.sqrt(24.0)
+    tr_1h = true_ranges(c1h)
+    prior_atr = sum(tr_1h[-(PRIOR_QUIET_N + 1):-1]) / PRIOR_QUIET_N
+    comp = (prior_atr / atr_1h_eq) if atr_1h_eq > 0 else 99.0
+    exp = ((last_1h["h"] - last_1h["l"]) / prior_atr) if prior_atr > 0 else 0.0
+    box = c1h[-(PRIOR_QUIET_N + 1):-1]
+    box_lo, box_hi = min(x["l"] for x in box), max(x["h"] for x in box)
+    broke_hi = last_1h["c"] > box_hi
+    broke_lo = last_1h["c"] < box_lo
+    c_sc = 1.0 if comp <= 0.75 else (max(0.0, (1.0 - comp) / 0.25) if comp < 1.0 else 0.0)
+    e_sc = 1.0 if exp >= 1.5 else (max(0.0, (exp - 1.0) / 0.5) if exp > 1.0 else 0.0)
+    s2 = 0.5 * c_sc + 0.5 * e_sc
+
+    # S3: MTF alignment (closed candles)
+    ma15 = sma([x["c"] for x in c15], 20)
+    ma1h = sma([x["c"] for x in c1h], 20)
+    ma4h = sma([x["c"] for x in c4h], 20)
+    ab15 = c15[-1]["c"] > ma15
+    ab1h = c1h[-1]["c"] > ma1h
+    ext4h = ((c4h[-1]["c"] - ma4h) / ma4h * 100.0) if ma4h else 0.0
+    ok4h = (-2.0 <= ext4h <= MA4H_EXT_MAX_PCT)
+    s3 = (0.35 if ab15 else 0.0) + (0.35 if ab1h else 0.0) + (0.30 if ok4h else (0.15 if ext4h < -2.0 else 0.0))
+    if ext4h > MA4H_EXT_MAX_PCT:
+        res["flags"].append(f"4h +{ext4h:.2f}% > {MA4H_EXT_MAX_PCT}% MA20 cap")
+
+    # S4: Not already pumped
+    if chg24 >= PUMP_24H_MAX_PCT:
+        s4 = 0.0
+        res["flags"].append(f"24h {chg24:+.2f}% >= {PUMP_24H_MAX_PCT}% cap")
+    elif chg24 >= 10.0:
+        s4 = (PUMP_24H_MAX_PCT - chg24) / (PUMP_24H_MAX_PCT - 10.0)
+    elif chg24 >= -2.0:
+        s4 = 1.0
+    else:
+        s4 = 0.5 if chg24 >= -6.0 else 0.25
+
+    # S6: Order book support & wash-trading filter
+    ob = None
+    s6 = 0.0
+    wash_r = None
+    try:
+        ob = orderbook_stats(pid, cand["ct_val"], is_swap=(primary_type == "SWAP"))
+    except Exception as e:
+        res["gaps"].append(f"book:{e}")
+    if ob:
+        s6 = 1.0 if ob["ba_ratio"] >= 1.0 else (max(0.0, (ob["ba_ratio"] - 0.75) / 0.25) if ob["ba_ratio"] >= 0.75 else 0.0)
+        wash_r = round(last_1h["vol_quote"] / ob["total_2pct"], 2) if ob["total_2pct"] > 0 else 999.0
+        if not ob["covers_2pct"]:
+            res["flags"].append("Book top-400 narrower than ±2%")
+        if ob["total_2pct"] < MIN_DEPTH_2PCT_USDT:
+            res["rejected"] = True
+            res["reject_reasons"].append(f"Thin ±2% depth ${ob['total_2pct']:,.0f}")
+        elif vol_r >= 2.5 and wash_r > WASH_RATIO_MAX:
+            res["rejected"] = True
+            res["reject_reasons"].append(f"Wash-risk vol/depth {wash_r:.1f}x")
+    else:
+        res["gaps"].append("orderbook missing")
+
+    # S5: Futures confirmation
+    fut = None
+    s5 = None
+    if cand["swap_id"]:
+        fut = fetch_futures(cand["swap_id"], sym, cand["ct_val"])
+        if fut["gaps"]:
+            res["gaps"].extend(fut["gaps"])
+        fr, ls = fut["funding"], fut["ls_1h"]
+        o1, o4 = fut["oi_1h_ccy"], fut["oi_4h_ccy"]
+        if fr is not None and abs(fr) > EXTREME_FUNDING_ABS:
+            res["rejected"] = True
+            res["reject_reasons"].append(f"Extreme funding {fr*100:.4f}%")
+        elif fr is not None and abs(fr) > 0.0005:
+            res["flags"].append(f"Elevated funding {fr*100:.4f}%")
+        if ls is not None and (ls > CROWDED_LS_HIGH or ls < CROWDED_LS_LOW):
+            res["rejected"] = True
+            res["reject_reasons"].append(f"Crowded L/S {ls:.2f}")
+        elif ls is not None and (ls > 2.3 or ls < 0.6):
+            res["flags"].append(f"Skewed L/S {ls:.2f}")
+
+        oi_sc = 0.0
+        if o1 is not None and o4 is not None:
+            oi_sc = 1.0 if (o1 > 0.5 and o4 > 1.0) else (0.6 if (o1 > 0 or o4 > 0.5) else (0.25 if o4 > -0.5 else 0.0))
+        elif o1 is not None:
+            oi_sc = 0.7 if o1 > 0.5 else (0.35 if o1 > 0 else 0.0)
+        if chg_1h < -1.0 and (o1 or 0) > 0.5:
+            oi_sc *= 0.4
+            res["flags"].append("OI rising on red 1h candle")
+        fr_sc = 1.0 if (fr is not None and abs(fr) <= 0.00025) else (0.6 if (fr is not None and abs(fr) <= 0.0005) else 0.0)
+        s5 = 0.65 * oi_sc + 0.35 * fr_sc
+    else:
+        res["gaps"].append("no OKX SWAP market")
+
+    if broke_lo:
+        res["flags"].append("Closed 1h broke BELOW 12h box low")
+    if chg_1h < 0 and vol_r >= 2.0:
+        res["flags"].append(f"High-vol closed 1h was RED ({chg_1h:+.2f}%)")
+
+    vals = [s1, s2, s3, s4, s6] + ([s5] if s5 is not None else [])
+    res.update({
+        "score": round(sum(vals), 2),
+        "max_score": float(len(vals)),
+        "scores": {"S1_vol": round(s1, 2), "S2_qbm": round(s2, 2), "S3_mtf": round(s3, 2), "S4_np": round(s4, 2), "S5_fut": (round(s5, 2) if s5 is not None else None), "S6_ob": round(s6, 2)},
+        "closed_1h_ts": fmt_tz(last_1h["ts"]),
+        "vol_ratio_1h": round(vol_r, 2),
+        "prev_vol_ratio_1h": round(prev_vol_r, 2),
+        "chg_1h": round(chg_1h, 2),
+        "comp": round(comp, 2),
+        "exp": round(exp, 2),
+        "box": [box_lo, box_hi],
+        "broke_hi": broke_hi,
+        "ma1h": round(ma1h, 8),
+        "ext4h_pct": round(ext4h, 2),
+        "ob": ob,
+        "wash_r": wash_r,
+        "fut": fut,
+        "cross": {},
+        "chart_closes": [x["c"] for x in c1h[-60:]],  # real closed 1h closes only
+    })
+    return res
+
+
+# ==================== CROSS-CHECK & ON-CHAIN ====================
+def enrich_candidate(r):
+    sym = r["sym"]
+    okx_px = r["last"]
+    # 1) Binance Vision Spot cross-check
+    try:
+        pair = f"{sym}USDT"
+        t = fetch_json(f"https://data-api.binance.vision/api/v3/ticker/24hr?symbol={pair}", timeout=8, retries=1)
+        kl = fetch_json(f"https://data-api.binance.vision/api/v3/klines?symbol={pair}&interval=1h&limit=171", timeout=8, retries=1)[:-1]
+        b_vr = None
+        if len(kl) >= 169:
+            avg7 = sum(float(x[7]) for x in kl[-169:-1]) / 168.0
+            b_vr = round(float(kl[-1][7]) / avg7, 2) if avg7 > 0 else None
+        r["cross"]["binance"] = {
+            "pair": pair, "vol24h": round(float(t["quoteVolume"]), 0),
+            "chg24h": round(float(t["priceChangePercent"]), 2), "vol_ratio_1h": b_vr,
+        }
+    except Exception:
+        r["cross"]["binance"] = None
+
+    # 2) OKX SWAP orderbook when Spot is primary
+    if r["market"] == "OKX Spot" and r["swap_id"]:
+        try:
+            r["cross"]["swap_ob"] = orderbook_stats(r["swap_id"], r["ct_val"], is_swap=True)
+        except Exception:
+            pass
+
+    # 3) DexScreener + GoPlus audit (strict price match & spoof guard)
+    try:
+        ds = fetch_json(f"https://api.dexscreener.com/latest/dex/search?q={urllib.parse.quote(sym)}", timeout=10, retries=1)
+        matched = []
+        for p in ds.get("pairs") or []:
+            if (p.get("baseToken") or {}).get("symbol", "").upper() != sym:
                 continue
-            price = price_after(item["symbol"], target)
-            if price:
-                item["r_" + label] = round((price / item["price"] - 1) * 100, 2)
-        if "max_24h" not in item and now_ms > item["time_ms"] + 24 * 3600_000:
-            rows = api(BASE + "/api/v3/klines", {
-                "symbol": item["symbol"], "interval": "15m",
-                "startTime": item["time_ms"], "limit": 96})
-            if rows:
-                high = max(float(x[2]) for x in rows)
-                item["max_24h"] = round((high / item["price"] - 1) * 100, 2)
+            pu = float(p.get("priceUsd") or 0)
+            if pu > 0 and abs(pu - okx_px) / max(okx_px, 1e-12) < 0.15:
+                matched.append(p)
+        matched.sort(key=lambda p: float((p.get("liquidity") or {}).get("usd") or 0), reverse=True)
+        if matched:
+            top = matched[0]
+            chain = top.get("chainId")
+            addr = top["baseToken"]["address"]
+            liq = float((top.get("liquidity") or {}).get("usd") or 0)
+            gp = CHAIN_TO_GOPLUS.get(chain)
+            audit = {"chain": chain, "dex": top.get("dexId"), "addr": addr, "liq_usd": round(liq, 0), "vol24h_usd": round(float((top.get("volume") or {}).get("h24") or 0), 0)}
+            if gp:
+                u = f"https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses={addr}" if gp == "solana" else f"https://api.gopluslabs.io/api/v1/token_security/{gp}?contract_addresses={addr}"
+                gd = (fetch_json(u, timeout=10, retries=1).get("result") or {})
+                info = gd.get(addr.lower()) or gd.get(addr) or {}
+                if info:
+                    hs = info.get("holders") or []
+                    holders_n = int(info.get("holder_count") or 0)
+                    top10 = round(sum(float(h.get("percent", 0)) * 100 for h in hs[:10]), 2)
+                    # Ignore obvious spoofed clones with tiny holder counts (EVM & Solana)
+                    if holders_n < 150 and top10 > 95:
+                        audit["spoof_skipped"] = True
+                    else:
+                        audit["holders"] = holders_n
+                        audit["top10_raw_pct"] = top10
+                        if gp == "solana":
+                            audit["mintable"] = (info.get("mintable") or {}).get("status")
+                            audit["freezable"] = (info.get("freezable") or {}).get("status")
+                        else:
+                            audit["honeypot"] = info.get("is_honeypot")
+                            audit["sell_tax_pct"] = float(info.get("sell_tax") or 0) * 100.0
+                            audit["mintable"] = info.get("is_mintable")
+                            lps = info.get("lp_holders") or []
+                            audit["lp_locked_pct"] = round(sum(float(h.get("percent", 0)) * 100 for h in lps if h.get("is_locked") == 1), 2)
+                        # Hard risk flags from GoPlus/DexScreener
+                        if audit.get("honeypot") == "1" or (audit.get("sell_tax_pct") or 0) > SELL_TAX_MAX_PCT:
+                            r["rejected"] = True
+                            r["reject_reasons"].append("Honeypot or high sell tax")
+                        if liq < DEX_LIQ_MIN_USD and holders_n > 0:
+                            r["flags"].append(f"DEX liq ${liq:,.0f} < ${DEX_LIQ_MIN_USD:,.0f}")
+                        if top10 > TOP10_HOLDER_MAX_PCT:
+                            r["flags"].append(f"Top-10 raw holders {top10:.1f}% > {TOP10_HOLDER_MAX_PCT:.0f}% (check CEX/treasury tags)")
+            if not audit.get("spoof_skipped"):
+                r["cross"]["onchain"] = audit
+    except Exception as e:
+        r["gaps"].append(f"onchain:{e}")
 
-    summary = {}
-    for status in ("PRE-PUMP", "CONFIRMED", "CATALYST", "MOMENTUM"):
-        group = [x for x in state["outcomes"] if x["status"] == status]
-        stats = {"signals": len(group)}
-        for key in ("r_1h", "r_4h", "r_24h", "max_24h"):
-            values = [x[key] for x in group if key in x]
-            if values:
-                stats[key] = {
-                    "count": len(values),
-                    "average_pct": round(sum(values) / len(values), 2),
-                    "positive_pct": round(100 * sum(v > 0 for v in values) / len(values), 1)
-                }
-        summary[status] = stats
-    PERF.parent.mkdir(parents=True, exist_ok=True)
-    PERF.write_text(json.dumps(summary, indent=2))
 
+# ==================== SCAN RUNNER ====================
+def run_scan(notify=False):
+    ts_ms = int(time.time() * 1000)
+    print(f"\n[{fmt_tz(ts_ms)}] Running early-activity scan...", flush=True)
 
-def worth_reposting(signal, state):
-    """A coin is posted again within 24h only if something genuinely new appears:
-    a new stage (e.g. PRE-PUMP -> CONFIRMED / MOMENTUM) or a new catalyst reason."""
-    last = state["last_posted"].get(signal["symbol"])
-    if not last:
-        return True
-    if time.time() - last["time"] >= 24 * 3600:
-        return True
-    if signal["status"] != last["status"]:
-        return True
-    return bool(set(signal.get("reasons") or []) - set(last.get("reasons") or []))
+    top10_list, top10_syms, stables, excl_gaps = get_exclusions()
+    spot_insts = {x["instId"]: x for x in fetch_json("https://www.okx.com/api/v5/public/instruments?instType=SPOT")["data"] if x["state"] == "live" and x["quoteCcy"] == "USDT"}
+    swap_insts = {x["instId"]: x for x in fetch_json("https://www.okx.com/api/v5/public/instruments?instType=SWAP")["data"] if x["state"] == "live" and x.get("instCategory") == "1" and x["instId"].endswith("-USDT-SWAP")}
+    spot_tks = {x["instId"]: x for x in fetch_json("https://www.okx.com/api/v5/market/tickers?instType=SPOT")["data"] if x["instId"] in spot_insts}
+    swap_tks = {x["instId"]: x for x in fetch_json("https://www.okx.com/api/v5/market/tickers?instType=SWAP")["data"] if x["instId"] in swap_insts}
 
+    by_sym = {}
+    for iid, t in spot_tks.items():
+        sym = spot_insts[iid]["baseCcy"].upper()
+        if sym in top10_syms or sym in stables:
+            continue
+        vol = float(t.get("volCcy24h") or 0)
+        b, a = float(t.get("bidPx") or 0), float(t.get("askPx") or 0)
+        sp = ((a - b) / ((a + b) / 2.0) * 10000.0) if (b > 0 and a > 0) else 9999.0
+        rec = by_sym.setdefault(sym, {"sym": sym, "spot_id": None, "swap_id": None, "spot_vol": 0.0, "swap_vol": 0.0, "spot_sp": 9999.0, "swap_sp": 9999.0, "spot_tk": None, "swap_tk": None, "ct_val": 1.0})
+        rec.update({"spot_id": iid, "spot_vol": vol, "spot_sp": sp, "spot_tk": t})
 
-def image_for(signal):
-    path = CHARTS / (signal["symbol"] + "_" + signal["status"] + ".png")
-    make_image(signal, path)
-    return path
+    for iid, t in swap_tks.items():
+        sym = iid.split("-")[0].upper()
+        if sym in top10_syms or sym in stables:
+            continue
+        vol = float(t.get("volCcy24h") or 0) * float(t.get("last") or 0)
+        b, a = float(t.get("bidPx") or 0), float(t.get("askPx") or 0)
+        sp = ((a - b) / ((a + b) / 2.0) * 10000.0) if (b > 0 and a > 0) else 9999.0
+        rec = by_sym.setdefault(sym, {"sym": sym, "spot_id": None, "swap_id": None, "spot_vol": 0.0, "swap_vol": 0.0, "spot_sp": 9999.0, "swap_sp": 9999.0, "spot_tk": None, "swap_tk": None, "ct_val": 1.0})
+        rec.update({"swap_id": iid, "swap_vol": vol, "swap_sp": sp, "swap_tk": t, "ct_val": float(swap_insts[iid].get("ctVal") or 1.0)})
 
+    pool = []
+    for rec in by_sym.values():
+        mv = max(rec["spot_vol"], rec["swap_vol"])
+        if mv < MIN_VOLUME_USDT:
+            continue
+        sp = rec["spot_sp"] if (rec["spot_id"] and rec["spot_vol"] >= MIN_VOLUME_USDT) else rec["swap_sp"]
+        if sp > MAX_SPREAD_BPS:
+            continue
+        rec["max_vol"] = mv
+        pool.append(rec)
+    pool.sort(key=lambda x: x["max_vol"], reverse=True)
+    pool = pool[:MAX_STAGE1_PAIRS]
 
-def publish_one(signal, companions=None):
-    if is_excluded_coin(signal["symbol"]):
-        print("BLOCKED FROM POST:", signal["symbol"])
-        return False
-    command = [
-        "node", "square/scripts/post-image.mjs",
-        "--text", build_post_text(signal, companions),
-        "--images", str(image_for(signal))
+    def stage1(c):
+        pid = c["spot_id"] if (c["spot_id"] and c["spot_vol"] >= MIN_VOLUME_USDT) else c["swap_id"]
+        try:
+            c1h = fetch_okx_candles(pid, "1H", 172)
+            if len(c1h) < 170:
+                return None
+            avg = sum(x["vol_quote"] for x in c1h[-169:-1]) / 168.0
+            return (c1h[-1]["vol_quote"] / avg if avg > 0 else 0.0, c)
+        except Exception:
+            return None
+
+    s1_hits = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+        for res in ex.map(stage1, pool):
+            if res is not None:
+                s1_hits.append(res)
+    s1_hits.sort(key=lambda x: x[0], reverse=True)
+
+    deep_pool = [c for _, c in s1_hits[:STAGE2_TOP_N]]
+    analyzed = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        for r in ex.map(analyze_pair, deep_pool):
+            if "score" in r:
+                analyzed.append(r)
+
+    analyzed.sort(key=lambda x: (not x["rejected"], x["score"]), reverse=True)
+    passed = [r for r in analyzed if not r["rejected"] and r["score"] >= SCORE_THRESHOLD]
+    for r in passed[:ENRICH_TOP_N]:
+        enrich_candidate(r)
+    # Re-filter in case GoPlus rejected a coin
+    rejected = [r for r in analyzed if r["rejected"]]
+    passed = [r for r in analyzed if not r["rejected"] and r["score"] >= SCORE_THRESHOLD]
+
+    # Deduplication against previous scan state
+    prev = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    reportable = []
+    for r in passed:
+        ps = prev.get(r["sym"], {}).get("score")
+        if ps is None:
+            r["status_tag"] = "NEW"
+            reportable.append(r)
+        elif abs(r["score"] - ps) >= DEDUP_SCORE_DELTA:
+            r["status_tag"] = f"DELTA {r['score'] - ps:+.2f}"
+            reportable.append(r)
+
+    new_state = dict(prev)
+    for r in passed:
+        new_state[r["sym"]] = {"score": r["score"], "ts": fmt_tz(ts_ms), "pair": r["pair"]}
+    STATE_FILE.write_text(json.dumps(new_state, indent=2))
+
+    # Build mobile-friendly report
+    lines = [
+        "=== EARLY-ACTIVITY SCAN ===",
+        f"Time: {fmt_tz(ts_ms)}",
+        f"Excluded top-10: {', '.join(top10_list) or 'fallback'}",
+        f"Scanned: {len(s1_hits)} pairs | Passed(>={SCORE_THRESHOLD}): {len(passed)} | New/Changed: {len(reportable)} | Rejected: {len(rejected)}",
     ]
-    result = subprocess.run(
-        command, env=os.environ.copy(), capture_output=True, text=True, timeout=180
-    )
-    print(result.stdout[-1000:])
-    if result.returncode != 0:
-        print("SQUARE POST FAILED:", result.stderr[-1000:])
+    if excl_gaps:
+        lines.append("Warnings: " + "; ".join(excl_gaps))
+    lines.append("")
+
+    if not reportable:
+        lines.append("No new coins or material score shifts this cycle.")
+    else:
+        for i, r in enumerate(reportable[:8], 1):
+            ob = r["ob"] or {}
+            f = r["fut"] or {}
+            bn = r["cross"].get("binance")
+            oc = r["cross"].get("onchain")
+            sw_ob = r["cross"].get("swap_ob")
+            bn_str = f"Binance Spot {bn['pair']} 1hVol={bn['vol_ratio_1h']}x 24h={bn['chg24h']:+.2f}%" if bn else "Binance Spot: N/A"
+            oi_str = f"OI_USD=${(f.get('oi_usd') or 0)/1e6:.2f}M ccy1h={f.get('oi_1h_ccy')}% ccy4h={f.get('oi_4h_ccy')}% FR={(f.get('funding') or 0)*100:.4f}% L/S={f.get('ls_1h')}" if r["fut"] else "Futures: N/A"
+            ob_str = f"Book ±2% B=${ob.get('bid_2pct',0):,.0f}/A=${ob.get('ask_2pct',0):,.0f} ({ob.get('ba_ratio')}x, {ob.get('spread_bps')}bps)"
+            if sw_ob:
+                ob_str += f" | SWAP ±2% B=${sw_ob['bid_2pct']:,.0f}/A=${sw_ob['ask_2pct']:,.0f} ({sw_ob['ba_ratio']}x)"
+            oc_str = (
+                f"On-chain({oc['chain']}/{oc['dex']}): liq=${oc['liq_usd']:,.0f}, holders={oc.get('holders','?')}, top10={oc.get('top10_raw_pct','?')}%"
+                if oc else "On-chain: N/A (native L1 or no verified pool)"
+            )
+            conf = "Medium" if (r["vol_ratio_1h"] >= 2.0 and not r["flags"] and r["fut"]) else "Low"
+            inv_txt = (
+                f"close 1h <= {r['box'][1]} or < MA20({r['ma1h']}), vol fades <1.5x, OI reverses down"
+                if r["broke_hi"]
+                else f"close 1h < {r['box'][0]} or < MA20({r['ma1h']}), vol fades <1.5x, OI reverses down"
+            )
+            lines.extend([
+                f"{i}. {r['sym']} | {r['market']} {r['pair']} [{r['status_tag']}]",
+                f"   Score: {r['score']:.2f}/{r['max_score']:.0f} {r['scores']} | Conf: {conf}",
+                f"   Px: {r['last']} | 24h: {r['chg24h']:+.2f}% | Closed 1h({r['closed_1h_ts']}): {r['chg_1h']:+.2f}% Vol={r['vol_ratio_1h']}x (prev {r['prev_vol_ratio_1h']}x)",
+                f"   {bn_str}",
+                f"   QBM: comp={r['comp']} exp={r['exp']}x box=[{r['box'][0]}, {r['box'][1]}] brokeHi={r['broke_hi']} | 4hExt={r['ext4h_pct']:+.2f}%",
+                f"   {oi_str}",
+                f"   {ob_str}",
+                f"   {oc_str}",
+                f"   Flags: {', '.join(r['flags']) if r['flags'] else 'none'}",
+                f"   Invalidates if: {inv_txt}",
+                f"   Gaps: {', '.join(r['gaps']) if r['gaps'] else 'none (social stream N/A)'}",
+                "",
+            ])
+
+    if rejected:
+        lines.append("Rejected (Hard Risk Filters):")
+        for r in rejected[:8]:
+            lines.append(f" - {r['pair']} (pre-score {r['score']:.2f}): {'; '.join(r['reject_reasons'])}")
+        lines.append("")
+
+    lines.append(DISCLAIMER)
+    report_text = "\n".join(lines)
+    print(report_text, flush=True)
+
+    LOG_FILE.write_text(report_text)
+    JSON_FILE.write_text(json.dumps({"ts": fmt_tz(ts_ms), "passed": passed, "rejected": rejected}, indent=2))
+
+    if reportable:
+        if notify:
+            top = reportable[0]
+            send_termux_notify(f"Early Activity: {top['sym']} ({top['score']:.2f})", f"{top['market']} {top['pair']} Vol={top['vol_ratio_1h']}x 24h={top['chg24h']:+.2f}%")
+        send_telegram(report_text)
+
+        # Generate one premium poster for each new/materially changed signal.
+        # SVG is sent as a Telegram document because Telegram sendPhoto rejects SVG.
+        for r in reportable[:8]:
+            try:
+                poster = make_poster(r, closes=r.get("chart_closes"), output_dir=DATA_DIR / "posters")
+                caption = (
+                    f"{r['sym']} | {r['status_tag']} | Score {r['score']:.2f}/{r['max_score']:.0f}\\n"
+                    f"24h {r['chg24h']:+.2f}% | 1h volume {r['vol_ratio_1h']:.2f}x | "
+                    f"Closed-candle data • Not financial advice"
+                )
+                if send_telegram_document(poster, caption=caption):
+                    print(f"[Poster sent] {poster}", flush=True)
+                else:
+                    print(f"[Poster saved; Telegram document not sent] {poster}", flush=True)
+            except Exception as e:
+                print(f"[Poster ERR] {r.get('sym', 'COIN')}: {e}", flush=True)
+
+
+
+# ==================== PREMIUM SIGNAL POSTERS (SVG, stdlib only) ====================
+PALETTES = {
+    'BTC': ('#F7931A', '#FFCB72', '#241307'), 'ETH': ('#627EEA', '#B9C5FF', '#101632'),
+    'SOL': ('#14F195', '#9945FF', '#101027'), 'BNB': ('#F3BA2F', '#FFF0A6', '#211A08'),
+    'XRP': ('#35A7FF', '#B5E2FF', '#071B2B'), 'DOGE': ('#C9A227', '#FFE58A', '#211B08'),
+    'ADA': ('#2A7DE1', '#91C7FF', '#07182D'), 'AVAX': ('#E84142', '#FF9A9A', '#280B10'),
+    'LINK': ('#2A5ADA', '#A7BFFF', '#09132B'), 'DOT': ('#E6007A', '#FF9ACB', '#26091A'),
+    'TON': ('#0098EA', '#9CE0FF', '#071C2A'), 'TRX': ('#EF0027', '#FF8798', '#27070E'),
+}
+
+def _esc(v):
+    return html.escape(str(v if v is not None else ''), quote=True)
+
+def _num(v, digits=4):
+    try:
+        x = float(v)
+        if not math.isfinite(x): return 'N/A'
+        if abs(x) >= 1000: return f'{x:,.2f}'
+        if abs(x) >= 1: return f'{x:,.{digits}f}'.rstrip('0').rstrip('.')
+        return f'{x:.8f}'.rstrip('0').rstrip('.')
+    except Exception:
+        return 'N/A'
+
+def _sparkline(closes, x=92, y=590, w=896, h=170):
+    vals = []
+    for v in (closes or []):
+        try:
+            z = float(v)
+            if math.isfinite(z) and z > 0: vals.append(z)
+        except Exception: pass
+    if len(vals) < 3:
+        return '<text x="540" y="680" text-anchor="middle" fill="#A8B2CC" font-size="23">Price history not available for chart</text>'
+    lo, hi = min(vals), max(vals)
+    span = max(hi - lo, abs(hi) * 0.00001)
+    pts = []
+    for i, v in enumerate(vals):
+        px = x + (i / (len(vals)-1)) * w
+        py = y + h - ((v-lo)/span) * h
+        pts.append(f'{px:.1f},{py:.1f}')
+    first, last = pts[0], pts[-1]
+    return (f'<polygon points="{x},{y+h} {" ".join(pts)} {x+w},{y+h}" fill="url(#chartFill)" opacity=".9"/>'
+            f'<polyline points="{" ".join(pts)}" fill="none" stroke="url(#chartStroke)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<circle cx="{last.split(",")[0]}" cy="{last.split(",")[1]}" r="8" fill="#FFFFFF" stroke="url(#chartStroke)" stroke-width="5"/>')
+
+def send_telegram_document(path, caption="GEM EYE early-activity poster"):
+    """Send SVG as a Telegram document (Telegram sendPhoto does not accept SVG)."""
+    import urllib.request, urllib.parse, uuid
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
         return False
-    return "Success!" in result.stdout
+    boundary = "----GEMEYE" + uuid.uuid4().hex
+    fields = {"chat_id": chat_id, "caption": caption[:900]}
+    chunks = []
+    for key, value in fields.items():
+        chunks.append((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n").encode())
+    filename = Path(path).name
+    data = Path(path).read_bytes()
+    chunks.append((f"--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"{filename}\"\r\nContent-Type: image/svg+xml\r\n\r\n").encode() + data + b"\r\n")
+    chunks.append(f"--{boundary}--\r\n".encode())
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendDocument", data=b"".join(chunks), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return bool(json.loads(response.read().decode()).get("ok"))
+    except Exception:
+        return False
 
+def make_poster(result, closes=None, output_dir=None):
+    """Create a square 1080x1080 SVG poster. `closes` must be real closed-candle closes."""
+    sym = re.sub(r'[^A-Z0-9._-]', '', str(result.get('sym', 'COIN')).upper())[:16] or 'COIN'
+    fallbacks = [
+        ('#7C5CFF', '#35D7FF', '#111126'), ('#FF4D8D', '#FFC857', '#210D20'),
+        ('#00C2A8', '#A6FFCB', '#061D1B'), ('#FF6B35', '#FFD166', '#241007'),
+        ('#4D96FF', '#B8D8FF', '#08172A'), ('#B967FF', '#FFB3F7', '#1B0B2A'),
+        ('#D4AF37', '#FFF1A8', '#211B08'), ('#E94F37', '#FFB4A2', '#260B0A')
+    ]
+    fallback = fallbacks[sum(ord(ch) for ch in sym) % len(fallbacks)]
+    c1, c2, dark = PALETTES.get(sym, fallback)
+    out = Path(output_dir or (Path.home() / 'early_activity_bot' / 'posters'))
+    out.mkdir(parents=True, exist_ok=True)
+    score = result.get('score', 0); max_score = result.get('max_score', 6)
+    chg = result.get('chg24h', 0); vr = result.get('vol_ratio_1h', 0)
+    price = result.get('last', 'N/A')
+    tag = 'EARLY ACTIVITY' if result.get('broke_hi') else 'ACCUMULATION WATCH'
+    stamp = datetime.now(timezone.utc).strftime('%d %b %Y • %H:%M UTC')
+    safe_sym = _esc(sym)
+    chart = _sparkline(closes)
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{dark}"/><stop offset=".55" stop-color="#10152C"/><stop offset="1" stop-color="#070914"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".22" stop-color="{c2}"/><stop offset=".52" stop-color="{c1}"/><stop offset=".8" stop-color="#34394D"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+ <linearGradient id="chartStroke" x1="0" y1="0" x2="1" y2="0"><stop stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>
+ <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{c1}" stop-opacity=".34"/><stop offset="1" stop-color="{c2}" stop-opacity="0"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="{c1}" stop-opacity=".42"/><stop offset="1" stop-color="{c1}" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="35"/></filter>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="15"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1080" height="1080" fill="url(#bg)"/>
+<circle cx="870" cy="230" r="340" fill="url(#glow)" filter="url(#blur)"/>
+<circle cx="150" cy="860" r="270" fill="url(#glow)" filter="url(#blur)"/>
+<g opacity=".16" stroke="{c2}" fill="none"><path d="M0 210H1080M0 870H1080"/><circle cx="540" cy="390" r="240"/><circle cx="540" cy="390" r="280" stroke-dasharray="5 18"/></g>
+<g font-family="Arial, sans-serif">
+ <text x="72" y="88" fill="#C9D2EA" font-size="22" letter-spacing="6">GEM EYE • MARKET INTELLIGENCE</text>
+ <rect x="72" y="120" width="310" height="48" rx="24" fill="{c1}" opacity=".18" stroke="{c1}"/>
+ <text x="227" y="152" fill="#FFFFFF" font-size="19" text-anchor="middle" letter-spacing="3">{_esc(tag)}</text>
+ <g filter="url(#shadow)"><circle cx="540" cy="365" r="174" fill="#080B18" stroke="url(#metal)" stroke-width="17"/><circle cx="540" cy="365" r="148" fill="url(#metal)"/><circle cx="540" cy="365" r="132" fill="{dark}" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="3"/><circle cx="540" cy="365" r="112" fill="none" stroke="{c2}" stroke-opacity=".7" stroke-width="2" stroke-dasharray="4 10"/>
+ <text x="540" y="350" fill="#FFFFFF" font-size="92" font-weight="bold" text-anchor="middle">{safe_sym[:5]}</text><text x="540" y="402" fill="{c2}" font-size="21" letter-spacing="5" text-anchor="middle">SIGNAL RADAR</text></g>
+ <text x="540" y="590" fill="#FFFFFF" font-size="40" font-weight="bold" text-anchor="middle">{safe_sym} <tspan fill="{c2}">/ USDT</tspan></text>
+ <rect x="72" y="620" width="936" height="190" rx="26" fill="#0B1022" stroke="#FFFFFF" stroke-opacity=".12"/>
+ <g opacity=".22" stroke="#AAB6D4"><path d="M92 665H988M92 710H988M92 755H988"/></g>{chart}
+ <text x="92" y="855" fill="#AAB6D4" font-size="18" letter-spacing="3">CLOSED-CANDLE PRICE TRACE • SOURCE DATA ONLY</text>
+ <g>
+  <rect x="72" y="895" width="286" height="100" rx="20" fill="#FFFFFF" fill-opacity=".06" stroke="{c1}" stroke-opacity=".5"/>
+  <rect x="397" y="895" width="286" height="100" rx="20" fill="#FFFFFF" fill-opacity=".06" stroke="{c2}" stroke-opacity=".5"/>
+  <rect x="722" y="895" width="286" height="100" rx="20" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".2"/>
+  <text x="215" y="930" fill="#AAB6D4" font-size="17" text-anchor="middle">LAST PRICE</text><text x="215" y="970" fill="#FFFFFF" font-size="28" font-weight="bold" text-anchor="middle">{_esc(_num(price))}</text>
+  <text x="540" y="930" fill="#AAB6D4" font-size="17" text-anchor="middle">24H CHANGE</text><text x="540" y="970" fill="{'#63E6A6' if float(chg or 0) >= 0 else '#FF7788'}" font-size="28" font-weight="bold" text-anchor="middle">{float(chg or 0):+.2f}%</text>
+  <text x="865" y="930" fill="#AAB6D4" font-size="17" text-anchor="middle">1H VOLUME RATIO</text><text x="865" y="970" fill="#FFFFFF" font-size="28" font-weight="bold" text-anchor="middle">{float(vr or 0):.2f}x</text>
+ </g>
+ <text x="72" y="1035" fill="#8792AF" font-size="17">Score {float(score or 0):.2f}/{float(max_score or 6):.0f}  •  { _esc(stamp) }</text>
+ <text x="1008" y="1035" fill="#8792AF" font-size="15" text-anchor="end">NOT FINANCIAL ADVICE</text>
+</g></svg>'''
+    path = out / f'{sym}_{int(datetime.now().timestamp())}.svg'
+    path.write_text(svg, encoding='utf-8')
+    return str(path)
 
-def is_leveraged(symbol, bases):
-    """BTCUP / ETHDOWN are leveraged tokens; JUP and SYRUP are not."""
-    base = get_base_asset(symbol)
-    return any(base.endswith(s) and base[:-len(s)] in bases
-               for s in ("UP", "DOWN", "BULL", "BEAR"))
-
-
-def spread_pct(row):
-    bid, ask = float(row.get("bidPrice", 0)), float(row.get("askPrice", 0))
-    return (ask - bid) / ask * 100 if bid > 0 and ask > 0 else 100.0
 
 
 def main():
-    # Basic exclusion-filter self-test before any network request or posting.
-    assert is_excluded_coin("AAPLBUSDT")
-    assert is_excluded_coin("NVDABUSDT")
-    assert is_excluded_coin("USDCUSDT")
-    assert all(is_excluded_coin(symbol + "USDT") for symbol in BSTOCK_BLOCKLIST)
-    assert not is_excluded_coin("SOLUSDT")
-    assert not is_excluded_coin("BTCUSDT")
-    print("Exclusion filter: PASS | BSTOCK symbols:", len(BSTOCK_BLOCKLIST))
+    p = argparse.ArgumentParser(description="Termux Crypto Early-Activity Bot")
+    p.add_argument("--once", action="store_true", help="Run a single scan and exit")
+    p.add_argument("--interval", type=int, default=DEFAULT_INTERVAL_SEC, help="Loop interval in seconds (default 900 = 15 min)")
+    p.add_argument("--notify", action="store_true", help="Send Termux notification if Termux:API is installed")
+    p.add_argument("--reset-state", action="store_true", help="Reset deduplication state before scanning")
+    args = p.parse_args()
 
-    state = load_state()
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if state.get("square_day") != today:
-        state["square_day"] = today
-        state["square_count"] = 0
-        state["square_sent"] = {}
-        state["alerted"] = {}
+    if args.reset_state and STATE_FILE.exists():
+        STATE_FILE.unlink()
+        print("Cleared previous scan state.", flush=True)
 
-    exchange_info = api(BASE + "/api/v3/exchangeInfo")
-    tickers = api(BASE + "/api/v3/ticker/24hr")
-    if not exchange_info or not tickers:
-        raise SystemExit("Binance Spot API unavailable")
+    if args.once:
+        run_scan(notify=args.notify)
+        return
 
-    allowed = {
-        item["symbol"] for item in exchange_info["symbols"]
-        if item.get("status") == "TRADING"
-        and item.get("quoteAsset") == "USDT"
-        and item.get("isSpotTradingAllowed")
-    }
-    bases = {get_base_asset(s) for s in allowed}
-    rows = filter_eligible_coins([
-        row for row in tickers
-        if row.get("symbol") in allowed
-        and not is_leveraged(row["symbol"], bases)
-        and not is_stable_like(row)
-    ])
-    rows = [
-        row for row in rows
-        if float(row.get("quoteVolume", 0)) >= MIN_QUOTE_VOLUME
-        and CHANGE_MIN <= float(row.get("priceChangePercent", 0)) <= SCAN_CHANGE_MAX
-        and spread_pct(row) <= MAX_SPREAD_PCT
-    ]
-    print("Pairs to deep scan:", len(rows))
-
-    intel = get_intel()
-    btc = klines("BTCUSDT", "15m")
-    if len(btc) < 17:
-        raise SystemExit("BTC data unavailable")
-    btc_return = return_4h(btc)
-
-    results = []
-    for index, row in enumerate(rows, 1):
+    print(f"Starting loop every {args.interval}s (Ctrl+C to stop). State dir: {DATA_DIR}", flush=True)
+    while True:
         try:
-            signal = analyze(row, btc_return, intel)
-            if signal and signal["status"] != "REJECTED":
-                results.append(signal)
-        except Exception as exc:
-            print("Skip", row["symbol"], str(exc)[:150])
-        if index % 50 == 0:
-            print("Deep scanned", index, "/", len(rows))
-
-    # Early signals first, then by score and liquidity.
-    order = {"PRE-PUMP": 4, "CONFIRMED": 3, "CATALYST": 2, "MOMENTUM": 1}
-    results.sort(key=lambda x: (order.get(x["status"], 0), x["score"],
-                                x["quote_volume_24h"]), reverse=True)
-
-    # 1) Record every new signal and alert Telegram immediately (no cooldown).
-    for signal in results:
-        key = signal["symbol"] + "|" + signal["status"]
-        if state["alerted"].get(key) == today:
-            continue
-        state["alerted"][key] = today
-        signal["variety"] = state["image_counter"]
-        state["image_counter"] += 1
-        state["outcomes"].append({
-            "symbol": signal["symbol"], "status": signal["status"],
-            "time_ms": int(time.time() * 1000), "price": signal["price"],
-            "score": signal["score"], "volume_ratio": signal["volume_ratio"],
-            "buy_ratio": signal["buy_ratio"], "squeeze": signal["squeeze"],
-            "vs_btc_4h": signal["vs_btc_4h"]
-        })
-        try:
-            if send_telegram(signal, image_for(signal), build_post_text(signal)):
-                print("Telegram sent", signal["symbol"])
-        except Exception as exc:
-            print("Alert error", key, str(exc)[:150])
-
-    # 2) Binance Square: daily limit and cooldown apply only here.
-    remaining = max(
-        0, min(MAX_PER_SCAN, MAX_PER_DAY - int(state.get("square_count", 0)))
-    )
-    posted = 0
-    last_post_epoch = float(state.get("last_post_epoch", 0) or 0)
-    for signal in results:
-        if posted >= remaining:
+            run_scan(notify=args.notify)
+        except KeyboardInterrupt:
+            print("\nStopped by user.", flush=True)
             break
-        key = signal["symbol"] + "|" + signal["status"]
-        if not worth_reposting(signal, state):
-            continue
-        if posted == 0 and last_post_epoch and time.time() - last_post_epoch < POST_COOLDOWN_SECONDS:
-            print("Post cooldown active; stop posting this scan")
-            break
-        if posted > 0:
-            time.sleep(POST_GAP_SECONDS)
-        try:
-            if publish_one(signal, results):
-                state["square_sent"][key] = today
-                state["last_posted"][signal["symbol"]] = {
-                    "time": time.time(), "status": signal["status"],
-                    "reasons": signal.get("reasons") or []}
-                state["square_count"] += 1
-                posted += 1
-                last_post_epoch = time.time()
-                state["last_post_epoch"] = last_post_epoch
-                print("Published", signal["symbol"], signal["status"])
-        except Exception as exc:
-            print("Post error", key, str(exc)[:180])
-
-    state["last_posted"] = {k: v for k, v in state["last_posted"].items()
-                            if time.time() - v["time"] < 48 * 3600}
-    update_outcomes(state)
-    state["outcomes"] = state["outcomes"][-1000:]
-
-    # Keep state small: no candle arrays are saved.
-    slim = [{k: v for k, v in x.items() if k != "chart_closes"} for x in results]
-    state["signals"] = [
-        {k: v for k, v in x.items() if k not in ("chart_data", "timeframes")}
-        for x in (state["signals"] + slim)[-500:]
-        if not is_excluded_coin(x.get("symbol", ""))
-    ]
-    for item in slim:
-        state["watchlist"][item["symbol"]] = item
-    state["watchlist"] = {
-        key: {k: v for k, v in value.items() if k not in ("chart_data", "timeframes")}
-        for key, value in state["watchlist"].items()
-        if not is_excluded_coin(key)
-        and (datetime.now(timezone.utc) -
-             datetime.fromisoformat(value["updated"])).days < 14
-    }
-    state["last_run"] = datetime.now(timezone.utc).isoformat()
-    save_state(state)
-    print("DONE | signals", len(results), "| posted", posted,
-          "| daily total", state["square_count"])
+        except Exception as e:
+            print(f"[Scan error] {e}", flush=True)
+        time.sleep(max(60, args.interval))
 
 
 if __name__ == "__main__":

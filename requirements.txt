@@ -1,0 +1,1 @@
+# Scanner and Square integration use Python standard library only.

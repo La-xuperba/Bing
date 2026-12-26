@@ -1,8 +1,8 @@
-
 name: GEM EYE Scanner
 
 on:
   workflow_dispatch:
+
   schedule:
     - cron: "*/15 * * * *"
 
@@ -15,38 +15,53 @@ concurrency:
 
 jobs:
   scan:
+    name: Scan and Publish Signals
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
+      # 1. Download repository
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: true
 
+      # 2. Python setup
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # 3. Node.js setup for Binance Square
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
+      # 4. Install SVG converter
       - name: Install SVG converter
         run: |
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin
 
-      - name: Install Python dependencies
+      # 5. Install Python dependencies
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           fi
 
-      - name: Get Binance Square official scripts
+      # 6. Verify required files
+      - name: Verify project files
+        run: |
+          test -f bot.py
+          test -f square_publish.py
+          test -f patch_bot.py
+          test -f requirements.txt
+
+      # 7. Download official Binance Square scripts
+      - name: Download Binance Square official scripts
         run: |
           git clone --depth 1 \
             https://github.com/binance/binance-skills-hub.git \
@@ -54,11 +69,29 @@ jobs:
 
           test -f .binance-skills-hub/skills/binance/square-post/scripts/post-image.mjs
 
+      # 8. Restore previous scanner state
+      - name: Restore scanner state
+        run: |
+          mkdir -p "$HOME/early_activity_bot"
+          mkdir -p data
+
+          if [ -d "data/early_activity_bot" ]; then
+            cp -a data/early_activity_bot/. "$HOME/early_activity_bot/"
+          fi
+
+      # 9. Enable Square integration
+      - name: Patch scanner for Binance Square
+        run: |
+          python patch_bot.py
+          python -m py_compile bot.py square_publish.py
+
+      # 10. Run GEM EYE
       - name: Run GEM EYE scanner
         env:
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
 
           SQUARE_MAX_PER_SCAN: "3"
           SQUARE_MAX_PER_DAY: "15"
@@ -67,17 +100,28 @@ jobs:
         run: |
           python bot.py --once
 
-      - name: Save scanner and posting state
+      # 11. Preserve scanner state
+      - name: Save scanner state
+        if: always()
+        run: |
+          mkdir -p data/early_activity_bot
+
+          if [ -d "$HOME/early_activity_bot" ]; then
+            cp -a "$HOME/early_activity_bot/." data/early_activity_bot/
+          fi
+
+      # 12. Commit updated files
+      - name: Save changes to GitHub
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -f data docs || true
+          git add -f data docs bot.py || true
 
           if ! git diff --cached --quiet; then
-            git commit -m "Update GEM EYE scan data"
+            git commit -m "GEM EYE scan and Square publishing update"
             git push
           else
-            echo "No data changes to commit"
+            echo "No changes to save"
           fi

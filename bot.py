@@ -35,6 +35,7 @@ import html
 import re
 import uuid
 from datetime import datetime, timezone
+from square_publish import publish_image_post
 
 # ==================== CONFIG ====================
 REPORT_TZ_HOURS = 6             # Bangladesh Standard Time (UTC+6)
@@ -735,6 +736,9 @@ def run_scan(notify=False):
         for r in reportable[:8]:
             try:
                 poster = make_poster(r, closes=r.get("chart_closes"), output_dir=DATA_DIR / "posters")
+                # Publish qualified signal poster through Binance's official Square skill.
+                square_ok, square_msg = publish_image_post(r, poster)
+                print(f"[Binance Square] {'SUCCESS' if square_ok else 'INFO'}: {r.get('sym')}: {square_msg}", flush=True)
                 caption = (
                     f"{r['sym']} | {r['status_tag']} | Score {r['score']:.2f}/{r['max_score']:.0f}\\n"
                     f"24h {r['chg24h']:+.2f}% | 1h volume {r['vol_ratio_1h']:.2f}x | "

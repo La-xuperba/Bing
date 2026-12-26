@@ -1,0 +1,37 @@
+{
+  "MON": {
+    "score": 4.93,
+    "ts": "2026-12-26 21:37:52 UTC+6",
+    "pair": "MON-USDT"
+  },
+  "CHIP": {
+    "score": 4.59,
+    "ts": "2026-12-26 21:37:52 UTC+6",
+    "pair": "CHIP-USDT-SWAP"
+  },
+  "ALGO": {
+    "score": 4.09,
+    "ts": "2026-12-26 21:37:52 UTC+6",
+    "pair": "ALGO-USDT-SWAP"
+  },
+  "BERA": {
+    "score": 4.08,
+    "ts": "2026-12-26 21:37:52 UTC+6",
+    "pair": "BERA-USDT-SWAP"
+  },
+  "XLM": {
+    "score": 4.03,
+    "ts": "2026-12-26 21:37:52 UTC+6",
+    "pair": "XLM-USDT"
+  },
+  "TAO": {
+    "score": 4.03,
+    "ts": "2026-12-26 21:37:52 UTC+6",
+    "pair": "TAO-USDT"
+  },
+  "LTC": {
+    "score": 4.01,
+    "ts": "2026-12-26 21:37:52 UTC+6",
+    "pair": "LTC-USDT"
+  }
+}

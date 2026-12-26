@@ -1,0 +1,100 @@
+=== EARLY-ACTIVITY SCAN ===
+Time: 2026-12-26 21:37:52 UTC+6
+Excluded top-10: BTC, ETH, USDT, USDC, BNB, XRP, SOL, FIGR_HELOC, TRX, HYPE
+Scanned: 124 pairs | Passed(>=4.0): 7 | New/Changed: 7 | Rejected: 10
+
+1. MON | OKX Spot MON-USDT [NEW]
+   Score: 4.93/6 {'S1_vol': 0.19, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.009069 | 24h: +6.32% | Closed 1h(2026-12-26 20:00:00 UTC+6): +1.97% Vol=1.79x (prev 0.97x)
+   Binance Spot MONUSDT 1hVol=4.08x 24h=+6.71%
+   QBM: comp=0.71 exp=1.99x box=[0.008658, 0.008932] brokeHi=True | 4hExt=+0.95%
+   OI_USD=$1.92M ccy1h=1.16% ccy4h=0.88% FR=-0.0038% L/S=1.12
+   Book ±2% B=$87,155/A=$22,531 (3.868x, 6.6bps) | SWAP ±2% B=$78,410/A=$63,860 (1.228x)
+   On-chain: N/A (native L1 or no verified pool)
+   Flags: none
+   Invalidates if: close 1h <= 0.008932 or < MA20(0.00885855), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+2. CHIP | OKX SWAP CHIP-USDT-SWAP [NEW]
+   Score: 4.59/6 {'S1_vol': 1.0, 'S2_qbm': 0.5, 'S3_mtf': 0.35, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.01974 | 24h: +2.76% | Closed 1h(2026-12-26 20:00:00 UTC+6): -5.43% Vol=9.78x (prev 16.09x)
+   Binance Spot CHIPUSDT 1hVol=7.94x 24h=+2.92%
+   QBM: comp=1.23 exp=3.51x box=[0.01913, 0.02149] brokeHi=False | 4hExt=+6.52%
+   OI_USD=$1.26M ccy1h=-0.53% ccy4h=20.93% FR=-0.0217% L/S=1.04
+   Book ±2% B=$57,501/A=$57,433 (1.001x, 5.07bps)
+   On-chain(arbitrum/uniswap): liq=$1,129,012, holders=7390, top10=72.08%
+   Flags: 4h +6.52% > 6.0% MA20 cap, High-vol closed 1h was RED (-5.43%), Top-10 raw holders 72.1% > 50% (check CEX/treasury tags)
+   Invalidates if: close 1h < 0.01913 or < MA20(0.0195355), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+3. ALGO | OKX SWAP ALGO-USDT-SWAP [NEW]
+   Score: 4.09/6 {'S1_vol': 0.0, 'S2_qbm': 0.5, 'S3_mtf': 0.85, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.109 | 24h: +2.50% | Closed 1h(2026-12-26 20:00:00 UTC+6): +0.22% Vol=0.94x (prev 0.71x)
+   Binance Spot ALGOUSDT 1hVol=0.3x 24h=+2.54%
+   QBM: comp=0.55 exp=0.73x box=[0.10518, 0.10912] brokeHi=False | 4hExt=-2.20%
+   OI_USD=$6.43M ccy1h=0.18% ccy4h=-0.06% FR=-0.0089% L/S=0.56
+   Book ±2% B=$297,450/A=$272,660 (1.091x, 0.92bps)
+   On-chain: N/A (native L1 or no verified pool)
+   Flags: Skewed L/S 0.56
+   Invalidates if: close 1h < 0.10518 or < MA20(0.1071975), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+4. BERA | OKX SWAP BERA-USDT-SWAP [NEW]
+   Score: 4.08/6 {'S1_vol': 0.07, 'S2_qbm': 0.41, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.6, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.06975 | 24h: +3.30% | Closed 1h(2026-12-26 20:00:00 UTC+6): +0.64% Vol=1.6x (prev 2.66x)
+   Binance Spot BERAUSDT 1hVol=1.61x 24h=+3.56%
+   QBM: comp=0.92 exp=1.25x box=[0.06654, 0.07035] brokeHi=False | 4hExt=+1.72%
+   OI_USD=$0.83M ccy1h=-0.06% ccy4h=2.37% FR=-0.0391% L/S=1.47
+   Book ±2% B=$37,785/A=$28,644 (1.319x, 2.87bps)
+   On-chain: N/A (native L1 or no verified pool)
+   Flags: none
+   Invalidates if: close 1h < 0.06654 or < MA20(0.067956), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+5. XLM | OKX Spot XLM-USDT [NEW]
+   Score: 4.03/6 {'S1_vol': 0.0, 'S2_qbm': 0.64, 'S3_mtf': 0.65, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.11624 | 24h: -1.47% | Closed 1h(2026-12-26 20:00:00 UTC+6): -0.02% Vol=1.32x (prev 1.05x)
+   Binance Spot XLMUSDT 1hVol=2.91x 24h=-1.44%
+   QBM: comp=0.55 exp=1.14x box=[0.11444, 0.11925] brokeHi=False | 4hExt=-1.16%
+   OI_USD=$5.52M ccy1h=0.15% ccy4h=1.6% FR=0.0007% L/S=1.49
+   Book ±2% B=$263,110/A=$219,575 (1.198x, 2.58bps) | SWAP ±2% B=$230,246/A=$208,459 (1.105x)
+   On-chain: N/A (native L1 or no verified pool)
+   Flags: none
+   Invalidates if: close 1h < 0.11444 or < MA20(0.11669), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+6. TAO | OKX Spot TAO-USDT [NEW]
+   Score: 4.03/6 {'S1_vol': 0.0, 'S2_qbm': 0.03, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 1.0, 'S6_ob': 1.0} | Conf: Low
+   Px: 179.11 | 24h: +6.36% | Closed 1h(2026-12-26 20:00:00 UTC+6): -0.81% Vol=1.24x (prev 2.58x)
+   Binance Spot TAOUSDT 1hVol=2.01x 24h=+6.35%
+   QBM: comp=1.12 exp=1.03x box=[170.72, 179.44] brokeHi=False | 4hExt=+3.85%
+   OI_USD=$12.16M ccy1h=2.12% ccy4h=2.66% FR=0.0058% L/S=1.67
+   Book ±2% B=$99,676/A=$32,268 (3.089x, 2.23bps) | SWAP ±2% B=$575,023/A=$582,353 (0.987x)
+   On-chain: N/A (native L1 or no verified pool)
+   Flags: none
+   Invalidates if: close 1h < 170.72 or < MA20(173.5155), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+7. LTC | OKX Spot LTC-USDT [NEW]
+   Score: 4.01/6 {'S1_vol': 0.0, 'S2_qbm': 0.5, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.51, 'S6_ob': 1.0} | Conf: Low
+   Px: 42.01 | 24h: +0.14% | Closed 1h(2026-12-26 20:00:00 UTC+6): -0.05% Vol=1.04x (prev 0.3x)
+   Binance Spot: N/A
+   QBM: comp=0.6 exp=0.57x box=[41.52, 42.28] brokeHi=False | 4hExt=-0.24%
+   OI_USD=$18.32M ccy1h=-0.26% ccy4h=-0.37% FR=0.0100% L/S=2.44
+   Book ±2% B=$193,905/A=$187,967 (1.032x, 2.38bps)
+   On-chain: N/A (native L1 or no verified pool)
+   Flags: Skewed L/S 2.44
+   Invalidates if: close 1h < 41.52 or < MA20(41.9405), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+Rejected (Hard Risk Filters):
+ - PIEVERSE-USDT-SWAP (pre-score 5.61): Crowded L/S 0.31
+ - RLS-USDT-SWAP (pre-score 4.88): Thin ±2% depth $39,794
+ - CNPY-USDT-SWAP (pre-score 4.07): Thin ±2% depth $22,904
+ - CT-USDT-SWAP (pre-score 3.83): Thin ±2% depth $48,218
+ - RECALL-USDT-SWAP (pre-score 3.49): Thin ±2% depth $16,528
+ - HOME-USDT-SWAP (pre-score 3.23): Crowded L/S 0.28
+ - TRUTH-USDT-SWAP (pre-score 3.01): Thin ±2% depth $40,614
+ - MAGIC-USDT-SWAP (pre-score 2.80): Thin ±2% depth $46,868
+
+Not financial advice. Early signals often fail and can reverse quickly. Do your own research.

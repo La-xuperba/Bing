@@ -33,5 +33,30 @@
     "score": 4.01,
     "ts": "2026-12-26 21:37:52 UTC+6",
     "pair": "LTC-USDT"
+  },
+  "GRAM": {
+    "score": 4.51,
+    "ts": "2026-12-27 00:54:52 UTC+6",
+    "pair": "GRAM-USDT"
+  },
+  "VIRTUAL": {
+    "score": 4.3,
+    "ts": "2026-12-27 00:54:52 UTC+6",
+    "pair": "VIRTUAL-USDT-SWAP"
+  },
+  "W": {
+    "score": 4.15,
+    "ts": "2026-12-27 00:54:52 UTC+6",
+    "pair": "W-USDT-SWAP"
+  },
+  "2Z": {
+    "score": 4.04,
+    "ts": "2026-12-27 00:54:52 UTC+6",
+    "pair": "2Z-USDT-SWAP"
+  },
+  "FIL": {
+    "score": 4.04,
+    "ts": "2026-12-27 00:54:52 UTC+6",
+    "pair": "FIL-USDT"
   }
 }

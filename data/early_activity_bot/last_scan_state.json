@@ -35,8 +35,8 @@
     "pair": "LTC-USDT"
   },
   "GRAM": {
-    "score": 4.51,
-    "ts": "2026-12-27 00:54:52 UTC+6",
+    "score": 4.48,
+    "ts": "2026-12-27 04:41:11 UTC+6",
     "pair": "GRAM-USDT"
   },
   "VIRTUAL": {
@@ -58,5 +58,25 @@
     "score": 4.04,
     "ts": "2026-12-27 00:54:52 UTC+6",
     "pair": "FIL-USDT"
+  },
+  "LIT": {
+    "score": 5.55,
+    "ts": "2026-12-27 04:41:11 UTC+6",
+    "pair": "LIT-USDT"
+  },
+  "ORDER": {
+    "score": 4.39,
+    "ts": "2026-12-27 04:41:11 UTC+6",
+    "pair": "ORDER-USDT-SWAP"
+  },
+  "MUBARAK": {
+    "score": 4.31,
+    "ts": "2026-12-27 04:41:11 UTC+6",
+    "pair": "MUBARAK-USDT-SWAP"
+  },
+  "HBAR": {
+    "score": 4.0,
+    "ts": "2026-12-27 04:41:11 UTC+6",
+    "pair": "HBAR-USDT"
   }
 }

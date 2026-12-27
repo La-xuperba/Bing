@@ -1,7 +1,7 @@
 {
   "MON": {
-    "score": 4.93,
-    "ts": "2026-12-26 21:37:52 UTC+6",
+    "score": 4.37,
+    "ts": "2026-12-27 21:42:41 UTC+6",
     "pair": "MON-USDT"
   },
   "CHIP": {
@@ -125,8 +125,8 @@
     "pair": "NMR-USDT-SWAP"
   },
   "POL": {
-    "score": 5.24,
-    "ts": "2026-12-27 14:40:00 UTC+6",
+    "score": 4.57,
+    "ts": "2026-12-27 21:42:41 UTC+6",
     "pair": "POL-USDT-SWAP"
   },
   "LA": {
@@ -155,8 +155,8 @@
     "pair": "MINA-USDT-SWAP"
   },
   "NIGHT": {
-    "score": 4.58,
-    "ts": "2026-12-27 14:40:00 UTC+6",
+    "score": 4.31,
+    "ts": "2026-12-27 21:42:41 UTC+6",
     "pair": "NIGHT-USDT-SWAP"
   },
   "AT": {
@@ -168,5 +168,50 @@
     "score": 4.2,
     "ts": "2026-12-27 14:40:00 UTC+6",
     "pair": "STRK-USDT"
+  },
+  "ZETA": {
+    "score": 5.27,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "ZETA-USDT-SWAP"
+  },
+  "BIO": {
+    "score": 4.89,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "BIO-USDT-SWAP"
+  },
+  "ATOM": {
+    "score": 4.74,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "ATOM-USDT-SWAP"
+  },
+  "DASH": {
+    "score": 4.73,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "DASH-USDT-SWAP"
+  },
+  "RIVER": {
+    "score": 4.6,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "RIVER-USDT-SWAP"
+  },
+  "AVAX": {
+    "score": 4.58,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "AVAX-USDT-SWAP"
+  },
+  "LINK": {
+    "score": 4.35,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "LINK-USDT"
+  },
+  "WIF": {
+    "score": 4.35,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "WIF-USDT-SWAP"
+  },
+  "ORDI": {
+    "score": 4.25,
+    "ts": "2026-12-27 21:42:41 UTC+6",
+    "pair": "ORDI-USDT-SWAP"
   }
 }

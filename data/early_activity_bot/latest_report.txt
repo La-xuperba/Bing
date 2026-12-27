@@ -1,112 +1,112 @@
 === EARLY-ACTIVITY SCAN ===
-Time: 2026-12-27 14:40:00 UTC+6
+Time: 2026-12-27 21:42:41 UTC+6
 Excluded top-10: BTC, ETH, USDT, USDC, BNB, XRP, SOL, FIGR_HELOC, TRX, HYPE
-Scanned: 140 pairs | Passed(>=4.0): 14 | New/Changed: 12 | Rejected: 14
+Scanned: 140 pairs | Passed(>=4.0): 12 | New/Changed: 11 | Rejected: 12
 
-1. SENT | OKX SWAP SENT-USDT-SWAP [NEW]
-   Score: 5.41/6 {'S1_vol': 0.67, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Medium
-   Px: 0.02822 | 24h: +5.57% | Closed 1h(2026-12-27 13:00:00 UTC+6): +0.36% Vol=2.5x (prev 0.78x)
-   Binance Spot SENTUSDT 1hVol=3.03x 24h=+5.46%
-   QBM: comp=0.49 exp=3.89x box=[0.02726, 0.02812] brokeHi=True | 4hExt=+1.29%
-   OI_USD=$1.41M ccy1h=0.16% ccy4h=1.1% FR=0.0050% L/S=0.69
-   Book ±2% B=$43,847/A=$35,788 (1.225x, 7.09bps)
+1. ZETA | OKX SWAP ZETA-USDT-SWAP [NEW]
+   Score: 5.27/6 {'S1_vol': 0.53, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.02298 | 24h: +4.08% | Closed 1h(2026-12-27 20:00:00 UTC+6): +2.12% Vol=2.29x (prev 1.09x)
+   Binance Spot: N/A
+   QBM: comp=0.15 exp=2.03x box=[0.022, 0.02273] brokeHi=True | 4hExt=-0.15%
+   OI_USD=$0.62M ccy1h=-0.15% ccy4h=0.65% FR=0.0050% L/S=0.87
+   Book ±2% B=$52,708/A=$48,017 (1.098x, 4.35bps)
+   On-chain(solana/raydium): liq=$44,128, holders=8507, top10=73.86%
+   Flags: DEX liq $44,128 < $500,000, Top-10 raw holders 73.9% > 50% (check CEX/treasury tags)
+   Invalidates if: close 1h <= 0.02273 or < MA20(0.0223825), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+2. BIO | OKX SWAP BIO-USDT-SWAP [NEW]
+   Score: 4.89/6 {'S1_vol': 1.0, 'S2_qbm': 0.5, 'S3_mtf': 0.65, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Medium
+   Px: 0.01308 | 24h: +4.22% | Closed 1h(2026-12-27 20:00:00 UTC+6): +3.23% Vol=11.27x (prev 1.94x)
+   Binance Spot BIOUSDT 1hVol=47.2x 24h=+3.98%
+   QBM: comp=1.1 exp=3.32x box=[0.01248, 0.01328] brokeHi=True | 4hExt=+1.13%
+   OI_USD=$0.73M ccy1h=-1.11% ccy4h=6.26% FR=-0.0071% L/S=1.26
+   Book ±2% B=$40,231/A=$34,403 (1.169x, 15.28bps)
+   On-chain(robinhood/uniswap): liq=$6,952,428, holders=?, top10=?%
+   Flags: none
+   Invalidates if: close 1h <= 0.01328 or < MA20(0.0128275), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+3. ATOM | OKX SWAP ATOM-USDT-SWAP [NEW]
+   Score: 4.74/6 {'S1_vol': 0.0, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.9361 | 24h: -0.91% | Closed 1h(2026-12-27 20:00:00 UTC+6): +0.58% Vol=1.28x (prev 0.77x)
+   Binance Spot ATOMUSDT 1hVol=0.44x 24h=-0.95%
+   QBM: comp=0.58 exp=1.56x box=[0.9254, 0.9425] brokeHi=False | 4hExt=-1.08%
+   OI_USD=$2.50M ccy1h=-0.2% ccy4h=0.76% FR=0.0045% L/S=1.58
+   Book ±2% B=$77,406/A=$67,214 (1.152x, 1.07bps)
+   On-chain(cronos/vvsfinance): liq=$55,460, holders=?, top10=?%
+   Flags: none
+   Invalidates if: close 1h < 0.9254 or < MA20(0.93688), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+4. DASH | OKX SWAP DASH-USDT-SWAP [NEW]
+   Score: 4.73/6 {'S1_vol': 1.0, 'S2_qbm': 0.91, 'S3_mtf': 0.65, 'S4_np': 1.0, 'S5_fut': 0.35, 'S6_ob': 0.82} | Conf: Low
+   Px: 30.08 | 24h: +0.53% | Closed 1h(2026-12-27 20:00:00 UTC+6): -0.13% Vol=4.28x (prev 0.99x)
+   Binance Spot DASHUSDT 1hVol=1.28x 24h=+0.47%
+   QBM: comp=0.79 exp=2.35x box=[29.51, 30.34] brokeHi=False | 4hExt=+0.75%
+   OI_USD=$1.95M ccy1h=-1.48% ccy4h=-8.18% FR=-0.0036% L/S=1.41
+   Book ±2% B=$284,381/A=$297,599 (0.956x, 3.32bps)
+   On-chain(robinhood/uniswap): liq=$6,884,269,837, holders=?, top10=?%
+   Flags: High-vol closed 1h was RED (-0.13%)
+   Invalidates if: close 1h < 29.51 or < MA20(29.9575), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+5. RIVER | OKX SWAP RIVER-USDT-SWAP [NEW]
+   Score: 4.60/6 {'S1_vol': 0.0, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.6, 'S6_ob': 1.0} | Conf: Low
+   Px: 1.2691 | 24h: +5.40% | Closed 1h(2026-12-27 20:00:00 UTC+6): +3.00% Vol=1.34x (prev 0.65x)
+   Binance Spot: N/A
+   QBM: comp=0.6 exp=1.74x box=[1.1888, 1.2669] brokeHi=True | 4hExt=-0.55%
+   OI_USD=$6.73M ccy1h=0.48% ccy4h=7.68% FR=0.0381% L/S=0.57
+   Book ±2% B=$175,994/A=$142,938 (1.231x, 0.79bps)
+   On-chain: N/A (native L1 or no verified pool)
+   Flags: Skewed L/S 0.57
+   Invalidates if: close 1h <= 1.2669 or < MA20(1.23352), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+6. AVAX | OKX SWAP AVAX-USDT-SWAP [NEW]
+   Score: 4.58/6 {'S1_vol': 0.0, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 0.84} | Conf: Low
+   Px: 5.778 | 24h: +1.10% | Closed 1h(2026-12-27 20:00:00 UTC+6): +0.17% Vol=1.08x (prev 1.89x)
+   Binance Spot AVAXUSDT 1hVol=0.99x 24h=+1.14%
+   QBM: comp=0.61 exp=1.62x box=[5.694, 5.802] brokeHi=False | 4hExt=-1.38%
+   OI_USD=$8.27M ccy1h=0.27% ccy4h=-1.99% FR=-0.0004% L/S=1.66
+   Book ±2% B=$947,501/A=$987,058 (0.96x, 1.73bps)
+   On-chain(robinhood/uniswap): liq=$9,009,732,801, holders=?, top10=?%
+   Flags: none
+   Invalidates if: close 1h < 5.694 or < MA20(5.74595), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
+7. POL | OKX SWAP POL-USDT-SWAP [DELTA -0.67]
+   Score: 4.57/6 {'S1_vol': 0.0, 'S2_qbm': 0.83, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.05688 | 24h: +0.76% | Closed 1h(2026-12-27 20:00:00 UTC+6): +0.30% Vol=1.03x (prev 1.89x)
+   Binance Spot: N/A
+   QBM: comp=0.78 exp=1.39x box=[0.05566, 0.05701] brokeHi=False | 4hExt=-0.10%
+   OI_USD=$3.36M ccy1h=0.06% ccy4h=0.18% FR=-0.0060% L/S=1.61
+   Book ±2% B=$51,920/A=$37,344 (1.39x, 1.76bps)
    On-chain: N/A (native L1 or no verified pool)
    Flags: none
-   Invalidates if: close 1h <= 0.02812 or < MA20(0.0274645), vol fades <1.5x, OI reverses down
+   Invalidates if: close 1h < 0.05566 or < MA20(0.056266), vol fades <1.5x, OI reverses down
    Gaps: none (social stream N/A)
 
-2. NMR | OKX SWAP NMR-USDT-SWAP [NEW]
-   Score: 5.24/6 {'S1_vol': 1.0, 'S2_qbm': 0.5, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Medium
-   Px: 8.236 | 24h: +0.81% | Closed 1h(2026-12-27 13:00:00 UTC+6): +0.02% Vol=7.77x (prev 0.62x)
-   Binance Spot NMRUSDT 1hVol=0.87x 24h=+0.61%
-   QBM: comp=0.45 exp=0.87x box=[8.117, 8.344] brokeHi=False | 4hExt=-0.29%
-   OI_USD=$0.57M ccy1h=1.55% ccy4h=0.85% FR=-0.0158% L/S=1.15
-   Book ±2% B=$36,371/A=$33,404 (1.089x, 1.21bps)
+8. MON | OKX Spot MON-USDT [DELTA -0.56]
+   Score: 4.37/6 {'S1_vol': 0.04, 'S2_qbm': 0.59, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.009094 | 24h: +0.11% | Closed 1h(2026-12-27 20:00:00 UTC+6): +0.16% Vol=1.57x (prev 2.19x)
+   Binance Spot: N/A
+   QBM: comp=0.8 exp=1.18x box=[0.008759, 0.009185] brokeHi=False | 4hExt=+0.52%
+   OI_USD=$1.94M ccy1h=-0.85% ccy4h=1.72% FR=-0.0086% L/S=1.08
+   Book ±2% B=$65,749/A=$24,188 (2.718x, 6.59bps)
    On-chain: N/A (native L1 or no verified pool)
    Flags: none
-   Invalidates if: close 1h < 8.117 or < MA20(8.2077), vol fades <1.5x, OI reverses down
-   Gaps: none (social stream N/A)
-
-3. POL | OKX SWAP POL-USDT-SWAP [NEW]
-   Score: 5.24/6 {'S1_vol': 1.0, 'S2_qbm': 0.5, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
-   Px: 0.05657 | 24h: +1.04% | Closed 1h(2026-12-27 13:00:00 UTC+6): -0.41% Vol=4.86x (prev 1.3x)
-   Binance Spot POLUSDT 1hVol=0.42x 24h=+1.09%
-   QBM: comp=0.72 exp=0.86x box=[0.05566, 0.05661] brokeHi=False | 4hExt=-0.74%
-   OI_USD=$3.35M ccy1h=0.0% ccy4h=1.94% FR=-0.0164% L/S=1.55
-   Book ±2% B=$64,281/A=$48,742 (1.319x, 1.77bps)
-   On-chain(ethereum/uniswap): liq=$35,248, holders=111850, top10=79.51%
-   Flags: High-vol closed 1h was RED (-0.41%), DEX liq $35,248 < $500,000, Top-10 raw holders 79.5% > 50% (check CEX/treasury tags)
-   Invalidates if: close 1h < 0.05566 or < MA20(0.056166), vol fades <1.5x, OI reverses down
-   Gaps: none (social stream N/A)
-
-4. PI | OKX SWAP PI-USDT-SWAP [DELTA +0.56]
-   Score: 5.21/6 {'S1_vol': 0.95, 'S2_qbm': 0.52, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
-   Px: 0.0569 | 24h: +1.14% | Closed 1h(2026-12-27 13:00:00 UTC+6): +0.30% Vol=2.93x (prev 0.55x)
-   Binance Spot: N/A
-   QBM: comp=0.72 exp=1.02x box=[0.05611, 0.05766] brokeHi=False | 4hExt=+1.85%
-   OI_USD=$1.45M ccy1h=0.06% ccy4h=1.53% FR=0.0050% L/S=2.37
-   Book ±2% B=$77,835/A=$67,008 (1.162x, 3.51bps)
-   On-chain: N/A (native L1 or no verified pool)
-   Flags: Skewed L/S 2.37
-   Invalidates if: close 1h < 0.05611 or < MA20(0.056727), vol fades <1.5x, OI reverses down
-   Gaps: none (social stream N/A)
-
-5. LA | OKX SWAP LA-USDT-SWAP [NEW]
-   Score: 4.89/6 {'S1_vol': 1.0, 'S2_qbm': 0.5, 'S3_mtf': 0.65, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
-   Px: 0.03251 | 24h: +0.53% | Closed 1h(2026-12-27 13:00:00 UTC+6): +0.28% Vol=4.73x (prev 0.13x)
-   Binance Spot LAUSDT 1hVol=0.12x 24h=-0.31%
-   QBM: comp=0.57 exp=0.85x box=[0.03204, 0.03298] brokeHi=False | 4hExt=-0.34%
-   OI_USD=$0.37M ccy1h=-0.17% ccy4h=4.19% FR=0.0050% L/S=0.96
-   Book ±2% B=$33,988/A=$26,209 (1.297x, 3.07bps)
-   On-chain(ethereum/uniswap): liq=$2,511, holders=1548, top10=80.98%
-   Flags: DEX liq $2,511 < $500,000, Top-10 raw holders 81.0% > 50% (check CEX/treasury tags)
-   Invalidates if: close 1h < 0.03204 or < MA20(0.032541), vol fades <1.5x, OI reverses down
-   Gaps: none (social stream N/A)
-
-6. CASHCAT | OKX SWAP CASHCAT-USDT-SWAP [NEW]
-   Score: 4.77/6 {'S1_vol': 0.04, 'S2_qbm': 0.99, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
-   Px: 0.04887 | 24h: +2.80% | Closed 1h(2026-12-27 13:00:00 UTC+6): +1.90% Vol=1.56x (prev 0.41x)
-   Binance Spot: N/A
-   QBM: comp=0.61 exp=1.49x box=[0.04634, 0.04825] brokeHi=True | 4hExt=+1.36%
-   OI_USD=$0.93M ccy1h=0.29% ccy4h=5.06% FR=0.0222% L/S=1.28
-   Book ±2% B=$32,730/A=$21,765 (1.504x, 2.04bps)
-   On-chain(robinhood/uniswap): liq=$835,200, holders=?, top10=?%
-   Flags: none
-   Invalidates if: close 1h <= 0.04825 or < MA20(0.0472895), vol fades <1.5x, OI reverses down
-   Gaps: none (social stream N/A)
-
-7. VVV | OKX Spot VVV-USDT [NEW]
-   Score: 4.77/6 {'S1_vol': 0.03, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
-   Px: 33.2 | 24h: +1.22% | Closed 1h(2026-12-27 13:00:00 UTC+6): +1.19% Vol=1.54x (prev 0.27x)
-   Binance Spot: N/A
-   QBM: comp=0.54 exp=1.79x box=[32.39, 33.59] brokeHi=False | 4hExt=+0.62%
-   OI_USD=$11.68M ccy1h=0.03% ccy4h=0.18% FR=0.0016% L/S=0.48
-   Book ±2% B=$57,004/A=$29,690 (1.92x, 3.01bps)
-   On-chain: N/A (native L1 or no verified pool)
-   Flags: Skewed L/S 0.48
-   Invalidates if: close 1h < 32.39 or < MA20(33.02), vol fades <1.5x, OI reverses down
-   Gaps: none (social stream N/A)
-
-8. ALLO | OKX SWAP ALLO-USDT-SWAP [NEW]
-   Score: 4.75/6 {'S1_vol': 0.01, 'S2_qbm': 1.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
-   Px: 0.17942 | 24h: +6.20% | Closed 1h(2026-12-27 13:00:00 UTC+6): +2.00% Vol=1.52x (prev 0.27x)
-   Binance Spot: N/A
-   QBM: comp=0.49 exp=2.29x box=[0.16933, 0.17652] brokeHi=True | 4hExt=+3.10%
-   OI_USD=$2.38M ccy1h=0.39% ccy4h=1.39% FR=0.0116% L/S=0.78
-   Book ±2% B=$45,621/A=$27,118 (1.682x, 2.79bps)
-   On-chain: N/A (native L1 or no verified pool)
-   Flags: none
-   Invalidates if: close 1h <= 0.17652 or < MA20(0.172625), vol fades <1.5x, OI reverses down
+   Invalidates if: close 1h < 0.008759 or < MA20(0.0089474), vol fades <1.5x, OI reverses down
    Gaps: none (social stream N/A)
 
 Rejected (Hard Risk Filters):
- - NEO-USDT-SWAP (pre-score 5.51): Thin ±2% depth $33,182
- - MOODENG-USDT-SWAP (pre-score 5.37): Thin ±2% depth $39,367
- - POPCAT-USDT-SWAP (pre-score 4.89): Thin ±2% depth $11,851
- - 0G-USDT-SWAP (pre-score 4.76): Thin ±2% depth $32,578
- - BARD-USDT-SWAP (pre-score 4.58): Extreme funding -0.1396%
- - LPT-USDT-SWAP (pre-score 4.25): Thin ±2% depth $25,518
- - MAGIC-USDT-SWAP (pre-score 3.56): Thin ±2% depth $47,118
- - PIEVERSE-USDT-SWAP (pre-score 3.32): Crowded L/S 0.30
+ - CORE-USDT (pre-score 5.50): Thin ±2% depth $10,519
+ - STRN-USDT (pre-score 4.58): Thin ±2% depth $23,618
+ - INIT-USDT-SWAP (pre-score 4.16): Wash-risk vol/depth 103.5x; Extreme funding -0.2984%
+ - OL-USDT-SWAP (pre-score 4.04): Thin ±2% depth $17,327
+ - PIEVERSE-USDT-SWAP (pre-score 3.85): Crowded L/S 0.25
+ - PIPPIN-USDT-SWAP (pre-score 3.41): Wash-risk vol/depth 52.7x
+ - LPT-USDT-SWAP (pre-score 3.15): Thin ±2% depth $48,532
+ - SAHARA-USDT-SWAP (pre-score 2.98): Extreme funding -0.4983%
 
 Not financial advice. Early signals often fail and can reverse quickly. Do your own research.

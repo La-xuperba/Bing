@@ -70,8 +70,8 @@
     "pair": "ORDER-USDT-SWAP"
   },
   "MUBARAK": {
-    "score": 4.54,
-    "ts": "2026-12-27 07:57:50 UTC+6",
+    "score": 4.68,
+    "ts": "2026-12-27 14:40:00 UTC+6",
     "pair": "MUBARAK-USDT-SWAP"
   },
   "HBAR": {
@@ -90,8 +90,8 @@
     "pair": "API3-USDT-SWAP"
   },
   "PI": {
-    "score": 4.65,
-    "ts": "2026-12-27 07:57:50 UTC+6",
+    "score": 5.21,
+    "ts": "2026-12-27 14:40:00 UTC+6",
     "pair": "PI-USDT-SWAP"
   },
   "LPT": {
@@ -105,13 +105,68 @@
     "pair": "UNI-USDT"
   },
   "RAVE": {
-    "score": 4.26,
-    "ts": "2026-12-27 07:57:50 UTC+6",
+    "score": 4.35,
+    "ts": "2026-12-27 14:40:00 UTC+6",
     "pair": "RAVE-USDT-SWAP"
   },
   "ZAMA": {
     "score": 4.12,
     "ts": "2026-12-27 07:57:50 UTC+6",
     "pair": "ZAMA-USDT-SWAP"
+  },
+  "SENT": {
+    "score": 5.41,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "SENT-USDT-SWAP"
+  },
+  "NMR": {
+    "score": 5.24,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "NMR-USDT-SWAP"
+  },
+  "POL": {
+    "score": 5.24,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "POL-USDT-SWAP"
+  },
+  "LA": {
+    "score": 4.89,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "LA-USDT-SWAP"
+  },
+  "CASHCAT": {
+    "score": 4.77,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "CASHCAT-USDT-SWAP"
+  },
+  "VVV": {
+    "score": 4.77,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "VVV-USDT"
+  },
+  "ALLO": {
+    "score": 4.75,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "ALLO-USDT-SWAP"
+  },
+  "MINA": {
+    "score": 4.74,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "MINA-USDT-SWAP"
+  },
+  "NIGHT": {
+    "score": 4.58,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "NIGHT-USDT-SWAP"
+  },
+  "AT": {
+    "score": 4.48,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "AT-USDT-SWAP"
+  },
+  "STRK": {
+    "score": 4.2,
+    "ts": "2026-12-27 14:40:00 UTC+6",
+    "pair": "STRK-USDT"
   }
 }

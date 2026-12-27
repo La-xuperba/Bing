@@ -70,13 +70,48 @@
     "pair": "ORDER-USDT-SWAP"
   },
   "MUBARAK": {
-    "score": 4.31,
-    "ts": "2026-12-27 04:41:11 UTC+6",
+    "score": 4.54,
+    "ts": "2026-12-27 07:57:50 UTC+6",
     "pair": "MUBARAK-USDT-SWAP"
   },
   "HBAR": {
     "score": 4.0,
     "ts": "2026-12-27 04:41:11 UTC+6",
     "pair": "HBAR-USDT"
+  },
+  "DOS": {
+    "score": 5.39,
+    "ts": "2026-12-27 07:57:50 UTC+6",
+    "pair": "DOS-USDT-SWAP"
+  },
+  "API3": {
+    "score": 4.9,
+    "ts": "2026-12-27 07:57:50 UTC+6",
+    "pair": "API3-USDT-SWAP"
+  },
+  "PI": {
+    "score": 4.65,
+    "ts": "2026-12-27 07:57:50 UTC+6",
+    "pair": "PI-USDT-SWAP"
+  },
+  "LPT": {
+    "score": 4.54,
+    "ts": "2026-12-27 07:57:50 UTC+6",
+    "pair": "LPT-USDT-SWAP"
+  },
+  "UNI": {
+    "score": 4.39,
+    "ts": "2026-12-27 07:57:50 UTC+6",
+    "pair": "UNI-USDT"
+  },
+  "RAVE": {
+    "score": 4.26,
+    "ts": "2026-12-27 07:57:50 UTC+6",
+    "pair": "RAVE-USDT-SWAP"
+  },
+  "ZAMA": {
+    "score": 4.12,
+    "ts": "2026-12-27 07:57:50 UTC+6",
+    "pair": "ZAMA-USDT-SWAP"
   }
 }

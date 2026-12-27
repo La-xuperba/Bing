@@ -35,8 +35,8 @@
     "pair": "LTC-USDT"
   },
   "GRAM": {
-    "score": 4.48,
-    "ts": "2026-12-27 04:41:11 UTC+6",
+    "score": 4.24,
+    "ts": "2026-12-28 02:11:00 UTC+6",
     "pair": "GRAM-USDT"
   },
   "VIRTUAL": {
@@ -60,8 +60,8 @@
     "pair": "FIL-USDT"
   },
   "LIT": {
-    "score": 5.55,
-    "ts": "2026-12-27 04:41:11 UTC+6",
+    "score": 4.2,
+    "ts": "2026-12-28 02:11:00 UTC+6",
     "pair": "LIT-USDT"
   },
   "ORDER": {
@@ -155,8 +155,8 @@
     "pair": "MINA-USDT-SWAP"
   },
   "NIGHT": {
-    "score": 4.31,
-    "ts": "2026-12-27 21:42:41 UTC+6",
+    "score": 4.21,
+    "ts": "2026-12-28 02:11:00 UTC+6",
     "pair": "NIGHT-USDT-SWAP"
   },
   "AT": {
@@ -213,5 +213,40 @@
     "score": 4.25,
     "ts": "2026-12-27 21:42:41 UTC+6",
     "pair": "ORDI-USDT-SWAP"
+  },
+  "ZIL": {
+    "score": 5.24,
+    "ts": "2026-12-28 02:11:00 UTC+6",
+    "pair": "ZIL-USDT-SWAP"
+  },
+  "MERL": {
+    "score": 4.87,
+    "ts": "2026-12-28 02:11:00 UTC+6",
+    "pair": "MERL-USDT-SWAP"
+  },
+  "MASK": {
+    "score": 4.38,
+    "ts": "2026-12-28 02:11:00 UTC+6",
+    "pair": "MASK-USDT-SWAP"
+  },
+  "HUMA": {
+    "score": 4.27,
+    "ts": "2026-12-28 02:11:00 UTC+6",
+    "pair": "HUMA-USDT-SWAP"
+  },
+  "SUI": {
+    "score": 4.14,
+    "ts": "2026-12-28 02:11:00 UTC+6",
+    "pair": "SUI-USDT"
+  },
+  "MANA": {
+    "score": 4.02,
+    "ts": "2026-12-28 02:11:00 UTC+6",
+    "pair": "MANA-USDT-SWAP"
+  },
+  "NEAR": {
+    "score": 4.01,
+    "ts": "2026-12-28 02:11:00 UTC+6",
+    "pair": "NEAR-USDT"
   }
 }

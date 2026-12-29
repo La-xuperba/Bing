@@ -10,13 +10,13 @@
     "pair": "CHIP-USDT-SWAP"
   },
   "ALGO": {
-    "score": 4.09,
-    "ts": "2026-12-26 21:37:52 UTC+6",
-    "pair": "ALGO-USDT-SWAP"
+    "score": 4.05,
+    "ts": "2026-12-29 14:05:30 UTC+6",
+    "pair": "ALGO-USDT"
   },
   "BERA": {
-    "score": 4.08,
-    "ts": "2026-12-26 21:37:52 UTC+6",
+    "score": 4.37,
+    "ts": "2026-12-29 14:05:30 UTC+6",
     "pair": "BERA-USDT-SWAP"
   },
   "XLM": {
@@ -115,8 +115,8 @@
     "pair": "ZAMA-USDT-SWAP"
   },
   "SENT": {
-    "score": 4.61,
-    "ts": "2026-12-28 12:04:25 UTC+6",
+    "score": 4.55,
+    "ts": "2026-12-29 14:05:30 UTC+6",
     "pair": "SENT-USDT-SWAP"
   },
   "NMR": {
@@ -305,8 +305,8 @@
     "pair": "PONS-USDT"
   },
   "FARTCOIN": {
-    "score": 4.9,
-    "ts": "2026-12-29 06:56:01 UTC+6",
+    "score": 4.29,
+    "ts": "2026-12-29 14:05:30 UTC+6",
     "pair": "FARTCOIN-USDT-SWAP"
   },
   "TIA": {
@@ -348,5 +348,15 @@
     "score": 4.0,
     "ts": "2026-12-29 06:56:01 UTC+6",
     "pair": "LDO-USDT-SWAP"
+  },
+  "MMT": {
+    "score": 5.74,
+    "ts": "2026-12-29 14:05:30 UTC+6",
+    "pair": "MMT-USDT-SWAP"
+  },
+  "SHIB": {
+    "score": 4.11,
+    "ts": "2026-12-29 14:05:30 UTC+6",
+    "pair": "SHIB-USDT-SWAP"
   }
 }

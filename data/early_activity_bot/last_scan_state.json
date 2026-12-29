@@ -10,8 +10,8 @@
     "pair": "CHIP-USDT-SWAP"
   },
   "ALGO": {
-    "score": 4.05,
-    "ts": "2026-12-29 14:05:30 UTC+6",
+    "score": 4.39,
+    "ts": "2026-12-30 04:28:16 UTC+6",
     "pair": "ALGO-USDT"
   },
   "BERA": {
@@ -205,9 +205,9 @@
     "pair": "LINK-USDT"
   },
   "WIF": {
-    "score": 4.5,
-    "ts": "2026-12-29 22:35:53 UTC+6",
-    "pair": "WIF-USDT-SWAP"
+    "score": 5.29,
+    "ts": "2026-12-30 04:28:16 UTC+6",
+    "pair": "WIF-USDT"
   },
   "ORDI": {
     "score": 4.25,
@@ -300,8 +300,8 @@
     "pair": "SEI-USDT-SWAP"
   },
   "PONS": {
-    "score": 5.01,
-    "ts": "2026-12-29 06:56:01 UTC+6",
+    "score": 4.97,
+    "ts": "2026-12-30 04:28:16 UTC+6",
     "pair": "PONS-USDT"
   },
   "FARTCOIN": {
@@ -365,8 +365,8 @@
     "pair": "ZEC-USDT"
   },
   "BOME": {
-    "score": 5.24,
-    "ts": "2026-12-29 22:35:53 UTC+6",
+    "score": 4.42,
+    "ts": "2026-12-30 04:28:16 UTC+6",
     "pair": "BOME-USDT-SWAP"
   },
   "CT": {
@@ -403,5 +403,15 @@
     "score": 4.1,
     "ts": "2026-12-29 22:35:53 UTC+6",
     "pair": "XMSTR-USDT"
+  },
+  "APR": {
+    "score": 4.32,
+    "ts": "2026-12-30 04:28:16 UTC+6",
+    "pair": "APR-USDT-SWAP"
+  },
+  "MEGA": {
+    "score": 4.25,
+    "ts": "2026-12-30 04:28:16 UTC+6",
+    "pair": "MEGA-USDT-SWAP"
   }
 }

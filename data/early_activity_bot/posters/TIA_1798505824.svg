@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#211B08"/><stop offset=".55" stop-color="#10152C"/><stop offset="1" stop-color="#070914"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".22" stop-color="#FFF1A8"/><stop offset=".52" stop-color="#D4AF37"/><stop offset=".8" stop-color="#34394D"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+ <linearGradient id="chartStroke" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#D4AF37"/><stop offset="1" stop-color="#FFF1A8"/></linearGradient>
+ <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#D4AF37" stop-opacity=".34"/><stop offset="1" stop-color="#FFF1A8" stop-opacity="0"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#D4AF37" stop-opacity=".42"/><stop offset="1" stop-color="#D4AF37" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="35"/></filter>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="15"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1080" height="1080" fill="url(#bg)"/>
+<circle cx="870" cy="230" r="340" fill="url(#glow)" filter="url(#blur)"/>
+<circle cx="150" cy="860" r="270" fill="url(#glow)" filter="url(#blur)"/>
+<g opacity=".16" stroke="#FFF1A8" fill="none"><path d="M0 210H1080M0 870H1080"/><circle cx="540" cy="390" r="240"/><circle cx="540" cy="390" r="280" stroke-dasharray="5 18"/></g>
+<g font-family="Arial, sans-serif">
+ <text x="72" y="88" fill="#C9D2EA" font-size="22" letter-spacing="6">GEM EYE • MARKET INTELLIGENCE</text>
+ <rect x="72" y="120" width="310" height="48" rx="24" fill="#D4AF37" opacity=".18" stroke="#D4AF37"/>
+ <text x="227" y="152" fill="#FFFFFF" font-size="19" text-anchor="middle" letter-spacing="3">EARLY ACTIVITY</text>
+ <g filter="url(#shadow)"><circle cx="540" cy="365" r="174" fill="#080B18" stroke="url(#metal)" stroke-width="17"/><circle cx="540" cy="365" r="148" fill="url(#metal)"/><circle cx="540" cy="365" r="132" fill="#211B08" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="3"/><circle cx="540" cy="365" r="112" fill="none" stroke="#FFF1A8" stroke-opacity=".7" stroke-width="2" stroke-dasharray="4 10"/>
+ <text x="540" y="350" fill="#FFFFFF" font-size="92" font-weight="bold" text-anchor="middle">TIA</text><text x="540" y="402" fill="#FFF1A8" font-size="21" letter-spacing="5" text-anchor="middle">SIGNAL RADAR</text></g>
+ <text x="540" y="590" fill="#FFFFFF" font-size="40" font-weight="bold" text-anchor="middle">TIA <tspan fill="#FFF1A8">/ USDT</tspan></text>
+ <rect x="72" y="620" width="936" height="190" rx="26" fill="#0B1022" stroke="#FFFFFF" stroke-opacity=".12"/>
+ <g opacity=".22" stroke="#AAB6D4"><path d="M92 665H988M92 710H988M92 755H988"/></g><polygon points="92,760 92.0,607.4 107.2,592.9 122.4,602.6 137.6,596.8 152.7,611.3 167.9,620.9 183.1,603.5 198.3,604.5 213.5,612.2 228.7,625.7 243.9,613.2 259.1,615.1 274.2,639.3 289.4,625.7 304.6,637.3 319.8,630.6 335.0,633.5 350.2,627.7 365.4,609.3 380.5,609.3 395.7,591.9 410.9,590.0 426.1,602.6 441.3,606.4 456.5,608.4 471.7,630.6 486.8,630.6 502.0,616.1 517.2,614.1 532.4,603.5 547.6,613.2 562.8,610.3 578.0,643.1 593.2,648.0 608.3,659.5 623.5,674.0 638.7,673.1 653.9,686.6 669.1,698.2 684.3,690.5 699.5,699.1 714.6,693.4 729.8,704.0 745.0,741.6 760.2,736.8 775.4,735.9 790.6,734.9 805.8,732.0 820.9,725.2 836.1,722.3 851.3,721.4 866.5,735.9 881.7,733.9 896.9,742.6 912.1,746.5 927.3,760.0 942.4,748.4 957.6,743.6 972.8,726.2 988.0,664.4 988,760" fill="url(#chartFill)" opacity=".9"/><polyline points="92.0,607.4 107.2,592.9 122.4,602.6 137.6,596.8 152.7,611.3 167.9,620.9 183.1,603.5 198.3,604.5 213.5,612.2 228.7,625.7 243.9,613.2 259.1,615.1 274.2,639.3 289.4,625.7 304.6,637.3 319.8,630.6 335.0,633.5 350.2,627.7 365.4,609.3 380.5,609.3 395.7,591.9 410.9,590.0 426.1,602.6 441.3,606.4 456.5,608.4 471.7,630.6 486.8,630.6 502.0,616.1 517.2,614.1 532.4,603.5 547.6,613.2 562.8,610.3 578.0,643.1 593.2,648.0 608.3,659.5 623.5,674.0 638.7,673.1 653.9,686.6 669.1,698.2 684.3,690.5 699.5,699.1 714.6,693.4 729.8,704.0 745.0,741.6 760.2,736.8 775.4,735.9 790.6,734.9 805.8,732.0 820.9,725.2 836.1,722.3 851.3,721.4 866.5,735.9 881.7,733.9 896.9,742.6 912.1,746.5 927.3,760.0 942.4,748.4 957.6,743.6 972.8,726.2 988.0,664.4" fill="none" stroke="url(#chartStroke)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="988.0" cy="664.4" r="8" fill="#FFFFFF" stroke="url(#chartStroke)" stroke-width="5"/>
+ <text x="92" y="855" fill="#AAB6D4" font-size="18" letter-spacing="3">CLOSED-CANDLE PRICE TRACE • SOURCE DATA ONLY</text>
+ <g>
+  <rect x="72" y="895" width="286" height="100" rx="20" fill="#FFFFFF" fill-opacity=".06" stroke="#D4AF37" stroke-opacity=".5"/>
+  <rect x="397" y="895" width="286" height="100" rx="20" fill="#FFFFFF" fill-opacity=".06" stroke="#FFF1A8" stroke-opacity=".5"/>
+  <rect x="722" y="895" width="286" height="100" rx="20" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".2"/>
+  <text x="215" y="930" fill="#AAB6D4" font-size="17" text-anchor="middle">LAST PRICE</text><text x="215" y="970" fill="#FFFFFF" font-size="28" font-weight="bold" text-anchor="middle">0.2345</text>
+  <text x="540" y="930" fill="#AAB6D4" font-size="17" text-anchor="middle">24H CHANGE</text><text x="540" y="970" fill="#FF7788" font-size="28" font-weight="bold" text-anchor="middle">-0.47%</text>
+  <text x="865" y="930" fill="#AAB6D4" font-size="17" text-anchor="middle">1H VOLUME RATIO</text><text x="865" y="970" fill="#FFFFFF" font-size="28" font-weight="bold" text-anchor="middle">1.94x</text>
+ </g>
+ <text x="72" y="1035" fill="#8792AF" font-size="17">Score 4.80/6  •  29 Dec 2026 • 00:57 UTC</text>
+ <text x="1008" y="1035" fill="#8792AF" font-size="15" text-anchor="end">NOT FINANCIAL ADVICE</text>
+</g></svg>

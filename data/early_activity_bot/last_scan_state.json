@@ -20,8 +20,8 @@
     "pair": "BERA-USDT-SWAP"
   },
   "XLM": {
-    "score": 4.03,
-    "ts": "2026-12-26 21:37:52 UTC+6",
+    "score": 4.2,
+    "ts": "2026-12-29 06:56:01 UTC+6",
     "pair": "XLM-USDT"
   },
   "TAO": {
@@ -75,8 +75,8 @@
     "pair": "MUBARAK-USDT-SWAP"
   },
   "HBAR": {
-    "score": 4.0,
-    "ts": "2026-12-27 04:41:11 UTC+6",
+    "score": 4.37,
+    "ts": "2026-12-29 06:56:01 UTC+6",
     "pair": "HBAR-USDT"
   },
   "DOS": {
@@ -100,8 +100,8 @@
     "pair": "LPT-USDT-SWAP"
   },
   "UNI": {
-    "score": 4.39,
-    "ts": "2026-12-27 07:57:50 UTC+6",
+    "score": 4.99,
+    "ts": "2026-12-29 06:56:01 UTC+6",
     "pair": "UNI-USDT"
   },
   "RAVE": {
@@ -155,9 +155,9 @@
     "pair": "MINA-USDT-SWAP"
   },
   "NIGHT": {
-    "score": 4.21,
-    "ts": "2026-12-28 02:11:00 UTC+6",
-    "pair": "NIGHT-USDT-SWAP"
+    "score": 4.38,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "NIGHT-USDT"
   },
   "AT": {
     "score": 4.48,
@@ -180,8 +180,8 @@
     "pair": "BIO-USDT-SWAP"
   },
   "ATOM": {
-    "score": 4.39,
-    "ts": "2026-12-28 05:59:44 UTC+6",
+    "score": 4.17,
+    "ts": "2026-12-29 06:56:01 UTC+6",
     "pair": "ATOM-USDT-SWAP"
   },
   "DASH": {
@@ -195,8 +195,8 @@
     "pair": "RIVER-USDT-SWAP"
   },
   "AVAX": {
-    "score": 4.58,
-    "ts": "2026-12-27 21:42:41 UTC+6",
+    "score": 4.35,
+    "ts": "2026-12-29 06:56:01 UTC+6",
     "pair": "AVAX-USDT-SWAP"
   },
   "LINK": {
@@ -205,9 +205,9 @@
     "pair": "LINK-USDT"
   },
   "WIF": {
-    "score": 4.35,
-    "ts": "2026-12-27 21:42:41 UTC+6",
-    "pair": "WIF-USDT-SWAP"
+    "score": 4.79,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "WIF-USDT"
   },
   "ORDI": {
     "score": 4.25,
@@ -245,8 +245,8 @@
     "pair": "MANA-USDT-SWAP"
   },
   "NEAR": {
-    "score": 4.01,
-    "ts": "2026-12-28 02:11:00 UTC+6",
+    "score": 5.34,
+    "ts": "2026-12-29 06:56:01 UTC+6",
     "pair": "NEAR-USDT"
   },
   "STX": {
@@ -283,5 +283,70 @@
     "score": 4.81,
     "ts": "2026-12-28 22:50:32 UTC+6",
     "pair": "XSNDK-USDT"
+  },
+  "PENDLE": {
+    "score": 5.2,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "PENDLE-USDT-SWAP"
+  },
+  "AAVE": {
+    "score": 5.13,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "AAVE-USDT"
+  },
+  "SEI": {
+    "score": 5.08,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "SEI-USDT-SWAP"
+  },
+  "PONS": {
+    "score": 5.01,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "PONS-USDT"
+  },
+  "FARTCOIN": {
+    "score": 4.9,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "FARTCOIN-USDT-SWAP"
+  },
+  "TIA": {
+    "score": 4.8,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "TIA-USDT-SWAP"
+  },
+  "AR": {
+    "score": 4.53,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "AR-USDT-SWAP"
+  },
+  "BCH": {
+    "score": 4.52,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "BCH-USDT"
+  },
+  "ARX": {
+    "score": 4.35,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "ARX-USDT-SWAP"
+  },
+  "PUMP": {
+    "score": 4.29,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "PUMP-USDT"
+  },
+  "ICP": {
+    "score": 4.15,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "ICP-USDT-SWAP"
+  },
+  "TRUMP": {
+    "score": 4.11,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "TRUMP-USDT"
+  },
+  "LDO": {
+    "score": 4.0,
+    "ts": "2026-12-29 06:56:01 UTC+6",
+    "pair": "LDO-USDT-SWAP"
   }
 }

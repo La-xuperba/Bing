@@ -115,8 +115,8 @@
     "pair": "ZAMA-USDT"
   },
   "SENT": {
-    "score": 4.82,
-    "ts": "2026-12-30 16:33:40 UTC+6",
+    "score": 5.12,
+    "ts": "2026-12-31 00:07:45 UTC+6",
     "pair": "SENT-USDT-SWAP"
   },
   "NMR": {
@@ -140,8 +140,8 @@
     "pair": "CASHCAT-USDT-SWAP"
   },
   "VVV": {
-    "score": 4.95,
-    "ts": "2026-12-28 22:50:32 UTC+6",
+    "score": 4.05,
+    "ts": "2026-12-31 00:07:45 UTC+6",
     "pair": "VVV-USDT"
   },
   "ALLO": {
@@ -380,9 +380,9 @@
     "pair": "PEOPLE-USDT-SWAP"
   },
   "XPL": {
-    "score": 5.8,
-    "ts": "2026-12-30 16:33:40 UTC+6",
-    "pair": "XPL-USDT-SWAP"
+    "score": 4.03,
+    "ts": "2026-12-31 00:07:45 UTC+6",
+    "pair": "XPL-USDT"
   },
   "FET": {
     "score": 4.35,
@@ -453,5 +453,20 @@
     "score": 4.06,
     "ts": "2026-12-30 16:33:40 UTC+6",
     "pair": "KAITO-USDT-SWAP"
+  },
+  "ZRO": {
+    "score": 5.5,
+    "ts": "2026-12-31 00:07:45 UTC+6",
+    "pair": "ZRO-USDT"
+  },
+  "ACT": {
+    "score": 4.7,
+    "ts": "2026-12-31 00:07:45 UTC+6",
+    "pair": "ACT-USDT-SWAP"
+  },
+  "WLFI": {
+    "score": 4.44,
+    "ts": "2026-12-31 00:07:45 UTC+6",
+    "pair": "WLFI-USDT"
   }
 }

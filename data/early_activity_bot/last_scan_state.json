@@ -110,8 +110,8 @@
     "pair": "RAVE-USDT-SWAP"
   },
   "ZAMA": {
-    "score": 4.12,
-    "ts": "2026-12-27 07:57:50 UTC+6",
+    "score": 4.48,
+    "ts": "2026-12-30 08:58:11 UTC+6",
     "pair": "ZAMA-USDT-SWAP"
   },
   "SENT": {
@@ -205,8 +205,8 @@
     "pair": "LINK-USDT"
   },
   "WIF": {
-    "score": 5.29,
-    "ts": "2026-12-30 04:28:16 UTC+6",
+    "score": 4.13,
+    "ts": "2026-12-30 08:58:11 UTC+6",
     "pair": "WIF-USDT"
   },
   "ORDI": {
@@ -405,13 +405,18 @@
     "pair": "XMSTR-USDT"
   },
   "APR": {
-    "score": 4.32,
-    "ts": "2026-12-30 04:28:16 UTC+6",
+    "score": 4.5,
+    "ts": "2026-12-30 08:58:11 UTC+6",
     "pair": "APR-USDT-SWAP"
   },
   "MEGA": {
     "score": 4.25,
     "ts": "2026-12-30 04:28:16 UTC+6",
     "pair": "MEGA-USDT-SWAP"
+  },
+  "PENGU": {
+    "score": 4.6,
+    "ts": "2026-12-30 08:58:11 UTC+6",
+    "pair": "PENGU-USDT"
   }
 }

@@ -55,8 +55,8 @@
     "pair": "2Z-USDT-SWAP"
   },
   "FIL": {
-    "score": 4.9,
-    "ts": "2026-12-29 22:35:53 UTC+6",
+    "score": 4.27,
+    "ts": "2026-12-30 16:33:40 UTC+6",
     "pair": "FIL-USDT"
   },
   "LIT": {
@@ -110,13 +110,13 @@
     "pair": "RAVE-USDT-SWAP"
   },
   "ZAMA": {
-    "score": 4.48,
-    "ts": "2026-12-30 08:58:11 UTC+6",
-    "pair": "ZAMA-USDT-SWAP"
+    "score": 4.2,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "ZAMA-USDT"
   },
   "SENT": {
-    "score": 4.55,
-    "ts": "2026-12-29 14:05:30 UTC+6",
+    "score": 4.82,
+    "ts": "2026-12-30 16:33:40 UTC+6",
     "pair": "SENT-USDT-SWAP"
   },
   "NMR": {
@@ -130,8 +130,8 @@
     "pair": "POL-USDT-SWAP"
   },
   "LA": {
-    "score": 4.89,
-    "ts": "2026-12-27 14:40:00 UTC+6",
+    "score": 4.23,
+    "ts": "2026-12-30 16:33:40 UTC+6",
     "pair": "LA-USDT-SWAP"
   },
   "CASHCAT": {
@@ -155,8 +155,8 @@
     "pair": "MINA-USDT-SWAP"
   },
   "NIGHT": {
-    "score": 4.5,
-    "ts": "2026-12-29 22:35:53 UTC+6",
+    "score": 4.13,
+    "ts": "2026-12-30 16:33:40 UTC+6",
     "pair": "NIGHT-USDT"
   },
   "AT": {
@@ -310,8 +310,8 @@
     "pair": "FARTCOIN-USDT-SWAP"
   },
   "TIA": {
-    "score": 4.75,
-    "ts": "2026-12-29 22:35:53 UTC+6",
+    "score": 4.74,
+    "ts": "2026-12-30 16:33:40 UTC+6",
     "pair": "TIA-USDT-SWAP"
   },
   "AR": {
@@ -375,14 +375,14 @@
     "pair": "CT-USDT-SWAP"
   },
   "PEOPLE": {
-    "score": 4.54,
-    "ts": "2026-12-29 22:35:53 UTC+6",
+    "score": 4.83,
+    "ts": "2026-12-30 16:33:40 UTC+6",
     "pair": "PEOPLE-USDT-SWAP"
   },
   "XPL": {
-    "score": 4.39,
-    "ts": "2026-12-29 22:35:53 UTC+6",
-    "pair": "XPL-USDT"
+    "score": 5.8,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "XPL-USDT-SWAP"
   },
   "FET": {
     "score": 4.35,
@@ -418,5 +418,40 @@
     "score": 4.6,
     "ts": "2026-12-30 08:58:11 UTC+6",
     "pair": "PENGU-USDT"
+  },
+  "ENA": {
+    "score": 5.0,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "ENA-USDT"
+  },
+  "ZEN": {
+    "score": 4.59,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "ZEN-USDT-SWAP"
+  },
+  "MAGIC": {
+    "score": 4.5,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "MAGIC-USDT-SWAP"
+  },
+  "SPK": {
+    "score": 4.28,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "SPK-USDT-SWAP"
+  },
+  "DOT": {
+    "score": 4.22,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "DOT-USDT"
+  },
+  "CC": {
+    "score": 4.12,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "CC-USDT"
+  },
+  "KAITO": {
+    "score": 4.06,
+    "ts": "2026-12-30 16:33:40 UTC+6",
+    "pair": "KAITO-USDT-SWAP"
   }
 }

@@ -1,9 +1,10 @@
 {
   "date": "2026-12-31",
-  "count": 2,
+  "count": 3,
   "posted": [
     "ATOM|CONFIRMED|2026-12-31 08:00:00 UTC+6",
-    "BCH|PRE-PUMP|2026-12-31 08:00:00 UTC+6"
+    "BCH|PRE-PUMP|2026-12-31 08:00:00 UTC+6",
+    "SHIB|PRE-PUMP|2026-12-31 17:00:00 UTC+6"
   ],
-  "last_post_utc": "2026-12-31T03:56:13.097154+00:00"
+  "last_post_utc": "2026-12-31T12:08:02.868377+00:00"
 }

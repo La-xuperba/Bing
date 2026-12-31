@@ -45,8 +45,8 @@
     "pair": "VIRTUAL-USDT"
   },
   "W": {
-    "score": 4.15,
-    "ts": "2026-12-27 00:54:52 UTC+6",
+    "score": 4.39,
+    "ts": "2026-12-31 18:07:19 UTC+6",
     "pair": "W-USDT-SWAP"
   },
   "2Z": {
@@ -100,8 +100,8 @@
     "pair": "LPT-USDT-SWAP"
   },
   "UNI": {
-    "score": 4.72,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.44,
+    "ts": "2026-12-31 18:07:19 UTC+6",
     "pair": "UNI-USDT"
   },
   "RAVE": {
@@ -355,9 +355,9 @@
     "pair": "MMT-USDT-SWAP"
   },
   "SHIB": {
-    "score": 4.11,
-    "ts": "2026-12-29 14:05:30 UTC+6",
-    "pair": "SHIB-USDT-SWAP"
+    "score": 4.54,
+    "ts": "2026-12-31 18:07:19 UTC+6",
+    "pair": "SHIB-USDT"
   },
   "ZEC": {
     "score": 5.3,
@@ -503,5 +503,20 @@
     "score": 4.09,
     "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "RENDER-USDT-SWAP"
+  },
+  "YGG": {
+    "score": 4.44,
+    "ts": "2026-12-31 18:07:19 UTC+6",
+    "pair": "YGG-USDT-SWAP"
+  },
+  "AERO": {
+    "score": 4.4,
+    "ts": "2026-12-31 18:07:19 UTC+6",
+    "pair": "AERO-USDT-SWAP"
+  },
+  "HYPE": {
+    "score": 4.36,
+    "ts": "2026-12-31 18:07:19 UTC+6",
+    "pair": "HYPE-USDT"
   }
 }

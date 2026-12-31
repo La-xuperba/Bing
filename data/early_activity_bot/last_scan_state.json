@@ -20,8 +20,8 @@
     "pair": "BERA-USDT-SWAP"
   },
   "XLM": {
-    "score": 4.31,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.3,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "XLM-USDT"
   },
   "TAO": {
@@ -40,8 +40,8 @@
     "pair": "GRAM-USDT"
   },
   "VIRTUAL": {
-    "score": 5.09,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.74,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "VIRTUAL-USDT"
   },
   "W": {
@@ -75,8 +75,8 @@
     "pair": "MUBARAK-USDT-SWAP"
   },
   "HBAR": {
-    "score": 4.37,
-    "ts": "2026-12-29 06:56:01 UTC+6",
+    "score": 4.05,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "HBAR-USDT"
   },
   "DOS": {
@@ -180,8 +180,8 @@
     "pair": "BIO-USDT-SWAP"
   },
   "ATOM": {
-    "score": 4.17,
-    "ts": "2026-12-29 06:56:01 UTC+6",
+    "score": 5.24,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "ATOM-USDT-SWAP"
   },
   "DASH": {
@@ -270,8 +270,8 @@
     "pair": "TRUST-USDT-SWAP"
   },
   "BARD": {
-    "score": 5.07,
-    "ts": "2026-12-28 12:04:25 UTC+6",
+    "score": 4.45,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "BARD-USDT-SWAP"
   },
   "PIPPIN": {
@@ -290,8 +290,8 @@
     "pair": "PENDLE-USDT-SWAP"
   },
   "AAVE": {
-    "score": 4.5,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.63,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "AAVE-USDT"
   },
   "SEI": {
@@ -320,8 +320,8 @@
     "pair": "AR-USDT-SWAP"
   },
   "BCH": {
-    "score": 5.04,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.62,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "BCH-USDT"
   },
   "ARX": {
@@ -415,8 +415,8 @@
     "pair": "MEGA-USDT-SWAP"
   },
   "PENGU": {
-    "score": 4.6,
-    "ts": "2026-12-30 08:58:11 UTC+6",
+    "score": 4.7,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "PENGU-USDT"
   },
   "ENA": {
@@ -485,13 +485,23 @@
     "pair": "TRB-USDT-SWAP"
   },
   "RAY": {
-    "score": 4.65,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.76,
+    "ts": "2026-12-31 09:55:27 UTC+6",
     "pair": "RAY-USDT-SWAP"
   },
   "APT": {
     "score": 4.02,
     "ts": "2026-12-31 05:41:43 UTC+6",
     "pair": "APT-USDT-SWAP"
+  },
+  "ETC": {
+    "score": 4.42,
+    "ts": "2026-12-31 09:55:27 UTC+6",
+    "pair": "ETC-USDT"
+  },
+  "RENDER": {
+    "score": 4.09,
+    "ts": "2026-12-31 09:55:27 UTC+6",
+    "pair": "RENDER-USDT-SWAP"
   }
 }

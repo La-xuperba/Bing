@@ -60,8 +60,8 @@
     "pair": "FIL-USDT"
   },
   "LIT": {
-    "score": 4.68,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.14,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "LIT-USDT"
   },
   "ORDER": {
@@ -105,8 +105,8 @@
     "pair": "UNI-USDT"
   },
   "RAVE": {
-    "score": 5.08,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.3,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "RAVE-USDT-SWAP"
   },
   "ZAMA": {
@@ -140,8 +140,8 @@
     "pair": "CASHCAT-USDT-SWAP"
   },
   "VVV": {
-    "score": 4.05,
-    "ts": "2026-12-31 00:07:45 UTC+6",
+    "score": 4.69,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "VVV-USDT"
   },
   "ALLO": {
@@ -165,8 +165,8 @@
     "pair": "AT-USDT-SWAP"
   },
   "STRK": {
-    "score": 5.1,
-    "ts": "2026-12-29 22:35:53 UTC+6",
+    "score": 4.37,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "STRK-USDT"
   },
   "ZETA": {
@@ -185,8 +185,8 @@
     "pair": "ATOM-USDT-SWAP"
   },
   "DASH": {
-    "score": 5.38,
-    "ts": "2026-12-29 22:35:53 UTC+6",
+    "score": 5.39,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "DASH-USDT-SWAP"
   },
   "RIVER": {
@@ -220,13 +220,13 @@
     "pair": "ZIL-USDT-SWAP"
   },
   "MERL": {
-    "score": 4.87,
-    "ts": "2026-12-28 02:11:00 UTC+6",
+    "score": 4.72,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "MERL-USDT-SWAP"
   },
   "MASK": {
-    "score": 4.38,
-    "ts": "2026-12-28 02:11:00 UTC+6",
+    "score": 5.24,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "MASK-USDT-SWAP"
   },
   "HUMA": {
@@ -255,8 +255,8 @@
     "pair": "STX-USDT-SWAP"
   },
   "SAND": {
-    "score": 4.05,
-    "ts": "2026-12-28 05:59:44 UTC+6",
+    "score": 4.68,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "SAND-USDT-SWAP"
   },
   "ADA": {
@@ -290,8 +290,8 @@
     "pair": "PENDLE-USDT-SWAP"
   },
   "AAVE": {
-    "score": 4.63,
-    "ts": "2026-12-31 09:55:27 UTC+6",
+    "score": 5.59,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "AAVE-USDT"
   },
   "SEI": {
@@ -305,8 +305,8 @@
     "pair": "PONS-USDT"
   },
   "FARTCOIN": {
-    "score": 5.35,
-    "ts": "2027-01-01 14:52:07 UTC+6",
+    "score": 4.07,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "FARTCOIN-USDT-SWAP"
   },
   "TIA": {
@@ -330,8 +330,8 @@
     "pair": "ARX-USDT-SWAP"
   },
   "PUMP": {
-    "score": 4.29,
-    "ts": "2026-12-29 06:56:01 UTC+6",
+    "score": 4.64,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "PUMP-USDT"
   },
   "ICP": {
@@ -365,8 +365,8 @@
     "pair": "ZEC-USDT"
   },
   "BOME": {
-    "score": 4.42,
-    "ts": "2026-12-30 04:28:16 UTC+6",
+    "score": 4.51,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "BOME-USDT-SWAP"
   },
   "CT": {
@@ -420,8 +420,8 @@
     "pair": "PENGU-USDT"
   },
   "ENA": {
-    "score": 4.9,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 5.48,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "ENA-USDT"
   },
   "ZEN": {
@@ -480,8 +480,8 @@
     "pair": "PYTH-USDT-SWAP"
   },
   "TRB": {
-    "score": 4.74,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.17,
+    "ts": "2027-01-01 23:15:34 UTC+6",
     "pair": "TRB-USDT-SWAP"
   },
   "RAY": {
@@ -528,5 +528,20 @@
     "score": 4.0,
     "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "ACU-USDT-SWAP"
+  },
+  "USELESS": {
+    "score": 5.57,
+    "ts": "2027-01-01 23:15:34 UTC+6",
+    "pair": "USELESS-USDT-SWAP"
+  },
+  "MOODENG": {
+    "score": 5.5,
+    "ts": "2027-01-01 23:15:34 UTC+6",
+    "pair": "MOODENG-USDT-SWAP"
+  },
+  "SOON": {
+    "score": 4.26,
+    "ts": "2027-01-01 23:15:34 UTC+6",
+    "pair": "SOON-USDT-SWAP"
   }
 }

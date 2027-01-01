@@ -5,8 +5,8 @@
     "pair": "MON-USDT"
   },
   "CHIP": {
-    "score": 4.59,
-    "ts": "2026-12-26 21:37:52 UTC+6",
+    "score": 4.35,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "CHIP-USDT-SWAP"
   },
   "ALGO": {
@@ -40,9 +40,9 @@
     "pair": "GRAM-USDT"
   },
   "VIRTUAL": {
-    "score": 4.74,
-    "ts": "2026-12-31 09:55:27 UTC+6",
-    "pair": "VIRTUAL-USDT"
+    "score": 4.2,
+    "ts": "2027-01-01 14:52:07 UTC+6",
+    "pair": "VIRTUAL-USDT-SWAP"
   },
   "W": {
     "score": 4.39,
@@ -50,8 +50,8 @@
     "pair": "W-USDT-SWAP"
   },
   "2Z": {
-    "score": 4.04,
-    "ts": "2026-12-27 00:54:52 UTC+6",
+    "score": 4.65,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "2Z-USDT-SWAP"
   },
   "FIL": {
@@ -210,8 +210,8 @@
     "pair": "WIF-USDT"
   },
   "ORDI": {
-    "score": 4.25,
-    "ts": "2026-12-27 21:42:41 UTC+6",
+    "score": 4.42,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "ORDI-USDT-SWAP"
   },
   "ZIL": {
@@ -305,18 +305,18 @@
     "pair": "PONS-USDT"
   },
   "FARTCOIN": {
-    "score": 4.29,
-    "ts": "2026-12-29 14:05:30 UTC+6",
+    "score": 5.35,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "FARTCOIN-USDT-SWAP"
   },
   "TIA": {
-    "score": 4.65,
-    "ts": "2026-12-31 05:41:43 UTC+6",
+    "score": 4.88,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "TIA-USDT-SWAP"
   },
   "AR": {
-    "score": 4.53,
-    "ts": "2026-12-29 06:56:01 UTC+6",
+    "score": 4.74,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "AR-USDT-SWAP"
   },
   "BCH": {
@@ -340,8 +340,8 @@
     "pair": "ICP-USDT-SWAP"
   },
   "TRUMP": {
-    "score": 4.11,
-    "ts": "2026-12-29 06:56:01 UTC+6",
+    "score": 4.18,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "TRUMP-USDT"
   },
   "LDO": {
@@ -405,8 +405,8 @@
     "pair": "XMSTR-USDT"
   },
   "APR": {
-    "score": 4.5,
-    "ts": "2026-12-30 08:58:11 UTC+6",
+    "score": 4.24,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "APR-USDT-SWAP"
   },
   "MEGA": {
@@ -465,8 +465,8 @@
     "pair": "ACT-USDT-SWAP"
   },
   "WLFI": {
-    "score": 4.44,
-    "ts": "2026-12-31 00:07:45 UTC+6",
+    "score": 5.04,
+    "ts": "2027-01-01 14:52:07 UTC+6",
     "pair": "WLFI-USDT"
   },
   "JUP": {
@@ -518,5 +518,15 @@
     "score": 4.36,
     "ts": "2026-12-31 18:07:19 UTC+6",
     "pair": "HYPE-USDT"
+  },
+  "O": {
+    "score": 4.55,
+    "ts": "2027-01-01 14:52:07 UTC+6",
+    "pair": "O-USDT-SWAP"
+  },
+  "ACU": {
+    "score": 4.0,
+    "ts": "2027-01-01 14:52:07 UTC+6",
+    "pair": "ACU-USDT-SWAP"
   }
 }

@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "count": 3,
   "posted": [
-    "ATOM|CONFIRMED|2026-12-31 08:00:00 UTC+6",
-    "BCH|PRE-PUMP|2026-12-31 08:00:00 UTC+6",
-    "SHIB|PRE-PUMP|2026-12-31 17:00:00 UTC+6"
+    "FARTCOIN|CONFIRMED|2027-01-01 13:00:00 UTC+6",
+    "WLFI|CONFIRMED|2027-01-01 13:00:00 UTC+6",
+    "2Z|PRE-PUMP|2027-01-01 13:00:00 UTC+6"
   ],
-  "last_post_utc": "2026-12-31T12:08:02.868377+00:00"
+  "last_post_utc": "2027-01-01T08:53:00.747643+00:00"
 }

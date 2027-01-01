@@ -1,17 +1,17 @@
 === EARLY-ACTIVITY SCAN ===
-Time: 2027-01-01 01:56:18 UTC+6
+Time: 2027-01-01 07:20:57 UTC+6
 Excluded top-10: BTC, ETH, USDT, USDC, BNB, XRP, SOL, FIGR_HELOC, TRX, ZEC
-Scanned: 140 pairs | Passed(>=4.0): 0 | New/Changed: 0 | Rejected: 13
+Scanned: 140 pairs | Passed(>=4.0): 0 | New/Changed: 0 | Rejected: 15
 
 No new coins or material score shifts this cycle.
 Rejected (Hard Risk Filters):
- - AVNT-USDT (pre-score 3.62): Thin ±2% depth $28,120
- - O-USDT-SWAP (pre-score 3.41): Extreme funding -0.2017%
- - TURBO-USDT (pre-score 3.29): Thin ±2% depth $10,179; Extreme funding -0.6330%
- - CNPY-USDT-SWAP (pre-score 3.05): Thin ±2% depth $38,105
- - ATOM-USDT (pre-score 3.04): Thin ±2% depth $20,241
- - MET-USDT (pre-score 2.55): Thin ±2% depth $46,541
- - RIVER-USDT-SWAP (pre-score 2.53): Wash-risk vol/depth 124.8x
- - PEPE-USDT (pre-score 2.40): Crowded L/S 3.23
+ - YGG-USDT-SWAP (pre-score 4.19): Thin ±2% depth $46,183
+ - AVNT-USDT (pre-score 3.61): Thin ±2% depth $32,059
+ - ZKP-USDT-SWAP (pre-score 3.50): Thin ±2% depth $25,026
+ - GRVT-USDT-SWAP (pre-score 3.30): Thin ±2% depth $41,243
+ - MINA-USDT (pre-score 3.27): Thin ±2% depth $27,262; Extreme funding -0.4084%
+ - AXIS-USDT-SWAP (pre-score 3.24): Extreme funding -0.1892%
+ - PI-USDT (pre-score 3.23): Thin ±2% depth $31,805
+ - TURBO-USDT (pre-score 3.01): Thin ±2% depth $10,952; Extreme funding -0.1852%
 
 Not financial advice. Early signals often fail and can reverse quickly. Do your own research.

@@ -330,8 +330,8 @@
     "pair": "ARX-USDT-SWAP"
   },
   "PUMP": {
-    "score": 4.64,
-    "ts": "2027-01-01 23:15:34 UTC+6",
+    "score": 4.74,
+    "ts": "2027-01-02 16:44:59 UTC+6",
     "pair": "PUMP-USDT"
   },
   "ICP": {
@@ -563,5 +563,10 @@
     "score": 4.0,
     "ts": "2027-01-02 04:51:57 UTC+6",
     "pair": "CRV-USDT-SWAP"
+  },
+  "GRASS": {
+    "score": 4.13,
+    "ts": "2027-01-02 16:44:59 UTC+6",
+    "pair": "GRASS-USDT-SWAP"
   }
 }

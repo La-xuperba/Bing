@@ -1,17 +1,28 @@
 === EARLY-ACTIVITY SCAN ===
-Time: 2027-01-02 09:17:17 UTC+6
-Excluded top-10: BTC, ETH, USDT, USDC, BNB, XRP, SOL, FIGR_HELOC, TRX, ZEC
-Scanned: 140 pairs | Passed(>=4.0): 0 | New/Changed: 0 | Rejected: 8
+Time: 2027-01-02 16:44:59 UTC+6
+Excluded top-10: BTC, ETH, USDT, USDC, BNB, XRP, SOL, FIGR_HELOC, TRX, HYPE
+Scanned: 140 pairs | Passed(>=4.0): 2 | New/Changed: 1 | Rejected: 17
 
-No new coins or material score shifts this cycle.
+1. GRASS | OKX SWAP GRASS-USDT-SWAP [NEW]
+   Score: 4.13/6 {'S1_vol': 0.39, 'S2_qbm': 0.0, 'S3_mtf': 1.0, 'S4_np': 1.0, 'S5_fut': 0.74, 'S6_ob': 1.0} | Conf: Low
+   Px: 0.3611 | 24h: +6.14% | Closed 1h(2027-01-02 15:00:00 UTC+6): -0.08% Vol=2.08x (prev 1.54x)
+   Binance Spot: N/A
+   QBM: comp=1.54 exp=0.7x box=[0.3322, 0.3566] brokeHi=False | 4hExt=+2.50%
+   OI_USD=$3.76M ccy1h=0.28% ccy4h=5.42% FR=0.0050% L/S=0.9
+   Book ±2% B=$34,110/A=$24,802 (1.375x, 5.54bps)
+   On-chain(solana/raydium): liq=$274,652, holders=316674, top10=50.77%
+   Flags: High-vol closed 1h was RED (-0.08%), DEX liq $274,652 < $500,000, Top-10 raw holders 50.8% > 50% (check CEX/treasury tags)
+   Invalidates if: close 1h < 0.3322 or < MA20(0.345945), vol fades <1.5x, OI reverses down
+   Gaps: none (social stream N/A)
+
 Rejected (Hard Risk Filters):
- - AVNT-USDT-SWAP (pre-score 4.74): Wash-risk vol/depth 34.9x; Extreme funding -0.2197%
- - LAYER-USDT-SWAP (pre-score 4.19): Thin ±2% depth $38,767; Extreme funding -0.1070%
- - PI-USDT (pre-score 3.39): Thin ±2% depth $17,876
- - TURBO-USDT (pre-score 3.03): Thin ±2% depth $24,808; Extreme funding -0.2515%
- - ATOM-USDT (pre-score 3.00): Thin ±2% depth $47,326
- - LIGHT-USDT-SWAP (pre-score 2.77): Thin ±2% depth $27,848
- - DOGE-USDT (pre-score 2.66): Crowded L/S 3.49
- - PEPE-USDT (pre-score 2.40): Crowded L/S 3.07
+ - DATA-USDT (pre-score 5.00): Thin ±2% depth $19,501
+ - RESOLV-USDT-SWAP (pre-score 4.70): Thin ±2% depth $26,983
+ - LIGHT-USDT-SWAP (pre-score 4.63): Thin ±2% depth $43,350
+ - CAP-USDT-SWAP (pre-score 4.15): Thin ±2% depth $40,065
+ - ENJ-USDT (pre-score 3.98): Thin ±2% depth $43,495; Extreme funding -0.5801%
+ - BIGTIME-USDT-SWAP (pre-score 3.89): Extreme funding -0.1952%
+ - COAI-USDT-SWAP (pre-score 3.30): Thin ±2% depth $41,786
+ - EIGEN-USDT-SWAP (pre-score 3.27): Thin ±2% depth $32,360
 
 Not financial advice. Early signals often fail and can reverse quickly. Do your own research.
